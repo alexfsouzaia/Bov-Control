@@ -286,3 +286,16 @@ revoke execute on function public.pode_lancar(uuid) from public, anon;
 revoke execute on function public.pode_editar(uuid) from public, anon;
 revoke execute on function public.pode_ver_despesas(uuid) from public, anon;
 grant execute on function public.e_dono(), public.nivel(uuid), public.e_admin_alguma(), public.pode_ler(uuid), public.pode_lancar(uuid), public.pode_editar(uuid), public.pode_ver_despesas(uuid) to authenticated;
+
+-- ---------- Apagar cadastro (só o dono) ----------
+create or replace function public.remover_pessoa(p_id uuid) returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not public.e_dono() then raise exception 'Só o dono do sistema pode apagar cadastros'; end if;
+  if p_id = auth.uid() then raise exception 'Você não pode apagar o seu próprio cadastro'; end if;
+  if exists (select 1 from public.perfis where id = p_id and dono) then raise exception 'Não é possível apagar o dono do sistema'; end if;
+  delete from auth.users where id = p_id;
+  if not found then raise exception 'Pessoa não encontrada'; end if;
+end $$;
+revoke execute on function public.remover_pessoa(uuid) from public, anon;
+grant execute on function public.remover_pessoa(uuid) to authenticated;

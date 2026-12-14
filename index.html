@@ -344,7 +344,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 <section class="vw" id="v-acessos">
   <div class="titulo"><h1>Acessos</h1></div>
   <div class="mini" id="acKpi"></div>
-  <div class="cx" style="margin-bottom:18px"><h3 id="acTit">Pessoas</h3><p class="mute" style="margin:-6px 0 12px;font-size:13px">Escolha o nível de cada pessoa nesta fazenda. "Sem acesso" remove a pessoa da fazenda. Quem acabou de se cadastrar aparece como pendente.</p><div id="acTab" class="scroll"></div></div>
+  <div class="cx" style="margin-bottom:18px"><h3 id="acTit">Pessoas</h3><p class="mute" style="margin:-6px 0 12px;font-size:13px">Escolha o nível de cada pessoa nesta fazenda. "Sem acesso" remove a pessoa da fazenda. Quem acabou de se cadastrar aparece como pendente.<span class="so-dono"> "Apagar cadastro" exclui a conta da pessoa do sistema inteiro (ela perde o login); os lançamentos que ela fez continuam.</span></p><div id="acTab" class="scroll"></div></div>
   <div class="cx so-dono"><h3>Fazendas</h3><div id="fzLista" style="margin-bottom:12px"></div>
     <form class="rform" id="fzForm" style="grid-template-columns:minmax(0,1fr) auto"><label>Nova fazenda<input name="nome" required maxlength="80"></label><button class="pri" type="submit" style="align-self:end">Criar fazenda</button></form></div>
   <div class="cx" style="margin-top:18px"><h3>Níveis</h3><table><tbody>
@@ -934,16 +934,22 @@ function renderAcessos(){if(nivelAtual!=='admin'){$('#acTab').innerHTML='';retur
   $('#acKpi').innerHTML=`<div class="hl"><b>${eu.dono?com.size+' de '+maxU:naFaz.length}</b><span>${eu.dono?'pessoas com acesso no sistema':'pessoas com acesso nesta fazenda'}</span></div><div><b>${pend.length}</b><span>cadastros aguardando liberação</span></div><div><b>${esc(fazenda)}</b><span>fazenda selecionada</span></div>`;
   $('#acTit').textContent='Pessoas — '+fazenda;
   const ord=perfis.slice().sort((x,y)=>(pend.includes(y)-pend.includes(x))||String(x.nome).localeCompare(String(y.nome),'pt-BR'));
-  $('#acTab').innerHTML=ord.length?`<table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Nível nesta fazenda</th><th>Cadastro</th></tr></thead><tbody>${ord.map(p=>{const ac=naFaz.find(x=>x.usuario===p.id),outras=acessosAll.filter(x=>x.usuario===p.id&&x.fazenda!==fazId).map(x=>{const f=fazendas.find(z=>z.id===x.fazenda);return f?f.nome:''}).filter(Boolean);
+  $('#acTab').innerHTML=ord.length?`<table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Nível nesta fazenda</th><th>Cadastro</th>${eu.dono?'<th></th>':''}</tr></thead><tbody>${ord.map(p=>{const ac=naFaz.find(x=>x.usuario===p.id),outras=acessosAll.filter(x=>x.usuario===p.id&&x.fazenda!==fazId).map(x=>{const f=fazendas.find(z=>z.id===x.fazenda);return f?f.nome:''}).filter(Boolean);
     const st=p.dono?'<span class="tag Gestante">Dono do sistema</span>':pend.includes(p)?'<span class="tag Pendente">Pendente</span>':ac?'<span class="tag">Com acesso</span>':'<span class="tag">Sem acesso aqui</span>';
     const sel=p.dono?'<span class="mute">Acesso total</span>':`<select data-u="${esc(p.id)}" ${p.id===eu.id?'disabled title="Você não pode mudar o próprio nível"':''} aria-label="Nível de ${esc(p.nome)}"><option value="">Sem acesso</option>${Object.entries(NIV).map(([k,v])=>`<option value="${k}" ${ac&&ac.nivel===k?'selected':''}>${v}</option>`).join('')}</select>`;
-    return `<tr><td><b>${esc(p.nome)}</b>${outras.length?`<br><small class="mute">Também em: ${esc(outras.join(', '))}</small>`:''}</td><td>${esc(p.email)}</td><td>${st}</td><td>${sel}</td><td>${fD(String(p.criado_em||'').slice(0,10))}</td></tr>`}).join('')}</tbody></table>`:'<p class="mute">Ninguém cadastrado ainda.</p>';
+    return `<tr><td><b>${esc(p.nome)}</b>${outras.length?`<br><small class="mute">Também em: ${esc(outras.join(', '))}</small>`:''}</td><td>${esc(p.email)}</td><td>${st}</td><td>${sel}</td><td>${fD(String(p.criado_em||'').slice(0,10))}</td>${eu.dono?`<td>${p.dono||p.id===eu.id?'':`<button type="button" class="apagaP" data-del="${esc(p.id)}" data-nome="${esc(p.nome||p.email)}" style="color:var(--erro);min-height:auto;padding:6px 10px;font-size:13px">Apagar cadastro</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`:'<p class="mute">Ninguém cadastrado ainda.</p>';
   $('#fzLista').innerHTML=fazendas.map(f=>`<div class="tag" style="margin:0 6px 6px 0;font-size:13px">${esc(f.nome)}</div>`).join('')}
 $('#acTab').addEventListener('change',async e=>{const s2=e.target.closest('select[data-u]');if(!s2)return;const u=s2.dataset.u,v=s2.value;s2.disabled=true;
   try{await grava('Acesso',async()=>{if(!v){const {error}=await db.from('acessos').delete().eq('usuario',u).eq('fazenda',fazId);if(error)throw error}
       else{const {error}=await db.from('acessos').upsert({usuario:u,fazenda:fazId,nivel:v},{onConflict:'usuario,fazenda'});if(error)throw error}});
     msg(v?'Acesso atualizado: '+NIV[v]+'.':'Acesso removido.')}catch(er){falha(er,'Não foi possível alterar o acesso.')}
   s2.disabled=false;carregaAcessos()});
+$('#acTab').addEventListener('click',async e=>{const b=e.target.closest('button[data-del]');if(!b||!eu.dono)return;
+  if(!b.classList.contains('armado')){armar(b,'Toque de novo para apagar');return}
+  const id=b.dataset.del,nome=b.dataset.nome;b.disabled=true;
+  try{await grava('Cadastro de '+nome,async()=>{const {error}=await db.rpc('remover_pessoa',{p_id:id});if(error)throw error});msg('Cadastro de '+nome+' apagado.')}
+  catch(er){b.disabled=false;falha(er,'Não foi possível apagar o cadastro.')}
+  carregaAcessos()});
 $('#fzForm').addEventListener('submit',async e=>{e.preventDefault();const nome=e.target.nome.value.trim();if(!nome)return;
   try{await grava('Fazenda '+nome,async()=>{const {error}=await db.from('fazendas').insert({nome});if(error)throw error});e.target.reset();msg('Fazenda '+nome+' criada.');await recarregaFazendas()}
   catch(er){falha(er,'Não foi possível criar a fazenda.')}});
