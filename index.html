@@ -100,6 +100,8 @@ main{padding:14px 28px 48px}
 .caixa .pri{width:100%}
 .lnk{background:none;border:0;color:var(--folha);text-decoration:underline;min-height:auto;padding:4px 0;font-size:14px}
 [hidden]{display:none!important}
+.caixa p.credito{text-align:center;font-size:12px;color:var(--mute);border-top:1px solid rgba(127,127,127,.2);padding-top:12px;margin-top:2px}
+.rodape{text-align:center;font-size:12px;color:var(--mute);padding:0 20px 24px}
 #fa input:disabled,#fa textarea:disabled,#fa select:disabled{background:var(--card);color:var(--ink);opacity:1;border-color:transparent}
 body:not(.pv-editar) .so-editar{display:none!important}
 body:not(.pv-lancar) .so-lancar{display:none!important}
@@ -118,11 +120,13 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
   <button class="pri" type="submit" id="bAuth">Entrar</button>
   <p id="authMsg" class="erro" role="alert"></p>
   <p id="authInfo">Ao criar a conta, você só verá os dados depois que um administrador liberar o seu acesso.</p>
+  <p class="credito">Criado por Alex Ferreira de Souza</p>
 </form></div>
 <div class="tela" id="espera"><div class="caixa">
   <div class="topo2"><img src="logo.png" alt=""><div><h2>Aguardando liberação</h2><p id="esperaEm"></p></div></div>
   <p>Seu cadastro foi feito. Um administrador precisa liberar o seu acesso a uma fazenda. Assim que isso acontecer, esta tela se atualiza sozinha.</p>
   <button type="button" id="bSair2">Sair</button>
+  <p class="credito">Criado por Alex Ferreira de Souza</p>
 </div></div>
 <div class="fundo" id="fundo"></div>
 <div class="app">
@@ -350,6 +354,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
     <tr><td><b>Consulta</b></td><td>Só vê.</td></tr></tbody></table></div>
 </section>
 </main>
+<footer class="rodape">Bov Control · Criado por Alex Ferreira de Souza</footer>
 </div>
 </div>
 
