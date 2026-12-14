@@ -4,16 +4,956 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bov Control</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Bov Control — controle do rebanho">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#0b3a24,#072a1a);color:#eef4ee;font:16px/1.5 Poppins,system-ui,sans-serif;text-align:center;padding:24px}
-img{width:min(200px,50vw);height:auto;border-radius:36px}
-h1{font-size:34px;margin:18px 0 6px}
-p{margin:0;color:#c7d6cc}
-span{display:inline-block;margin-top:18px;background:#c3df5c;color:#16341f;padding:6px 16px;border-radius:99px;font-weight:600;font-size:14px}
+:root{color-scheme:light dark;--page:light-dark(#eef1ec,#06140e);--panel:light-dark(#ffffff,#0d2219);--bg:var(--panel);--ink:light-dark(#10291c,#eef4ee);--mute:light-dark(#6b7c71,#9db5a6);--line:light-dark(#e3e9e3,#1b3a2b);--card:light-dark(#f3f6f1,#11291f);--side:#0b3a24;--side2:#072a1a;--lima:#c3df5c;--escuro:light-dark(#1d4a30,#3f7d52);--folha:#478933;--feno:#fcb12a;--bom:light-dark(#2f7a2b,#a9d65a);--erro:light-dark(#c0392b,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:600}h3{font-size:18px;margin:0 0 12px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--feno);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--folha)}
+.pri{background:var(--feno);border-color:var(--feno);color:#1d1404;font-weight:600}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-align:start;color:var(--mute);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:end;font-variant-numeric:tabular-nums}
+.pos{color:var(--bom);font-weight:600}.neg{color:var(--erro);font-weight:600}
+.mute{color:var(--mute)}.erro{color:var(--erro);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--card);white-space:nowrap}
+.vazio{padding:40px 16px;text-align:center;color:var(--mute)}
+.vazio b{display:block;color:var(--ink);font-size:18px;font-weight:600;margin-bottom:6px}
+pre,.scroll{overflow-x:auto}
+.cx{background:var(--panel);border-radius:22px;padding:20px;box-shadow:0 1px 3px rgba(10,40,25,.05)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}#tbA td:first-child{padding-inline-start:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<main><img src="logo.png" alt="Bov Control"><h1>Bov Control</h1><p>Controle do rebanho</p><span>Em preparação</span></main>
+
+<style>
+#load{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,var(--side),var(--side2));color:#f4f7f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;transition:opacity .4s}
+#load img{width:min(220px,50vw);height:auto;animation:pulsa 1.6s ease-in-out infinite}#load b{font-size:28px;font-weight:700}#load span{opacity:.8}
+#load.fora{opacity:0;pointer-events:none}
+@keyframes pulsa{50%{transform:scale(.96)}}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:linear-gradient(180deg,var(--side),var(--side2));color:#e7efe9;padding:22px 16px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.marca{display:flex;align-items:center;gap:12px;padding:0 6px}.marca img{width:72px;height:72px;border-radius:18px;flex:none}
+.marca b{display:block;font-size:19px;font-weight:700;color:#fff;line-height:1.1}.marca small{font-size:12px;opacity:.7}
+nav{display:grid;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:#c7d6cc;text-decoration:none;font-weight:500;min-height:44px}
+nav a svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:rgba(195,223,92,.14);color:var(--lima)}
+.addc{margin-top:auto;background:var(--lima);color:#16341f;border-radius:20px;padding:18px;display:grid;gap:10px}
+.addc b{font-size:15px;font-weight:600;line-height:1.3}
+.addc button{background:#0b3a24;color:#fff;border:0;width:100%}
+.side .xls{background:transparent;color:#e7efe9;border-color:rgba(255,255,255,.25);width:100%}
+.topo{display:flex;align-items:center;gap:12px;padding:18px 28px 6px;position:sticky;top:0;z-index:6;background:var(--page)}
+.menu{display:none;padding:0 12px}
+.busca{position:relative;flex:1;max-width:520px}
+.busca input{border-radius:99px;padding-left:44px;background:var(--panel);border-color:transparent;box-shadow:0 1px 3px rgba(10,40,25,.06)}
+.busca svg{position:absolute;left:16px;top:13px;width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2}
+.res{position:absolute;top:50px;left:0;right:0;background:var(--panel);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:none;z-index:9}
+.res.on{display:block}.res button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;text-align:start;background:transparent;border-radius:10px}.res button:hover,.res button:focus{background:var(--card)}
+.dir{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{font-size:12px;display:inline-flex;align-items:center;gap:7px;color:var(--mute);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:#aaa}
+.sync.ok i{background:#5cbf6a}.sync.wait i{background:var(--feno)}.sync.err i{background:var(--erro)}.sync.err{color:var(--erro)}
+.salvo{flex:none;min-height:36px;border-radius:99px;font-size:12px;padding:0 14px;border:0;background:var(--panel);color:var(--mute);display:none}
+.salvo.ok,.salvo.wait,.salvo.err{display:inline-flex;align-items:center;gap:8px}
+.salvo::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.salvo.ok{color:var(--bom)}.salvo.wait{color:#b7791f}.salvo.err{color:#fff;background:var(--erro)}
+.eu{display:flex;align-items:center;gap:10px}.eu i{width:40px;height:40px;border-radius:50%;background:var(--lima);color:#16341f;display:grid;place-items:center;font-style:normal;font-weight:600}
+.eu b{display:block;font-size:14px;font-weight:600;line-height:1.2}.eu small{font-size:12px;color:var(--mute)}
+main{padding:14px 28px 48px}
+.titulo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.titulo h1{font-size:clamp(22px,3vw,28px)}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:30;display:none;max-width:90vw}
+.msg.on{display:block}
+.fundo{display:none}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;width:260px;z-index:40;transform:translateX(-100%);transition:transform .25s}.side.on{transform:none}
+ .fundo.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39}.menu{display:inline-flex;align-items:center}
+ .topo{padding:12px 14px 6px;flex-wrap:wrap}.busca{order:3;flex-basis:100%;max-width:none}.eu div{display:none}main{padding:10px 14px 40px}
+ .salvo{position:fixed;right:12px;bottom:76px;z-index:25;box-shadow:0 4px 16px rgba(0,0,0,.25)}}
+</style>
+<div id="load" role="status"><img src="logo.png" alt="Bov Control"><b>Bov Control</b><span id="loadT">Carregando o rebanho…</span></div>
+<div class="msg" id="msg" role="status"></div>
+<style>
+.tela{position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,var(--side),var(--side2));display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.tela.on{display:flex}
+.caixa{background:var(--panel);color:var(--ink);border-radius:24px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.caixa .topo2{display:flex;align-items:center;gap:12px}.caixa .topo2 img{width:56px;height:56px;border-radius:14px}
+.caixa h2{font-size:22px;font-weight:700}.caixa p{margin:0;color:var(--mute);font-size:14px}
+.abas2{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:99px;padding:4px}
+.abas2 button{border:0;background:transparent;border-radius:99px;min-height:40px;color:var(--mute)}.abas2 button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.caixa .pri{width:100%}
+.lnk{background:none;border:0;color:var(--folha);text-decoration:underline;min-height:auto;padding:4px 0;font-size:14px}
+[hidden]{display:none!important}
+#fa input:disabled,#fa textarea:disabled,#fa select:disabled{background:var(--card);color:var(--ink);opacity:1;border-color:transparent}
+body:not(.pv-editar) .so-editar{display:none!important}
+body:not(.pv-lancar) .so-lancar{display:none!important}
+body:not(.pv-desp) .so-desp{display:none!important}
+body:not(.pv-admin) .so-admin{display:none!important}
+body:not(.pv-dono) .so-dono{display:none!important}
+body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-child,body:not(.pv-lancar) #pTab,body:not(.pv-lancar) .pctl,body:not(.pv-lancar) #v-pesagem .cx>p.mute{display:none}
+</style>
+<div class="tela" id="auth"><form class="caixa" id="fAuth" autocomplete="on">
+  <div class="topo2"><img src="logo.png" alt=""><div><h2>Bov Control</h2><p>Controle do rebanho</p></div></div>
+  <div class="abas2"><button type="button" class="on" data-m="entrar">Entrar</button><button type="button" data-m="criar">Criar conta</button></div>
+  <label id="lNome" hidden>Seu nome<input name="nome" autocomplete="name"></label>
+  <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+  <label>Senha<input name="senha" type="password" required minlength="6" autocomplete="current-password"></label>
+  <label id="lSenha2" hidden>Repita a senha<input name="senha2" type="password" minlength="6" autocomplete="new-password"></label>
+  <button class="pri" type="submit" id="bAuth">Entrar</button>
+  <p id="authMsg" class="erro" role="alert"></p>
+  <p id="authInfo">Ao criar a conta, você só verá os dados depois que um administrador liberar o seu acesso.</p>
+</form></div>
+<div class="tela" id="espera"><div class="caixa">
+  <div class="topo2"><img src="logo.png" alt=""><div><h2>Aguardando liberação</h2><p id="esperaEm"></p></div></div>
+  <p>Seu cadastro foi feito. Um administrador precisa liberar o seu acesso a uma fazenda. Assim que isso acontecer, esta tela se atualiza sozinha.</p>
+  <button type="button" id="bSair2">Sair</button>
+</div></div>
+<div class="fundo" id="fundo"></div>
+<div class="app">
+<aside class="side" id="side">
+  <div class="marca"><img src="logo.png" alt=""><div><b>Bov Control</b><small id="faz">Fazenda</small></div></div>
+  <label id="lFaz" style="color:#c7d6cc">Fazenda<select id="fazSel" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"></select></label>
+  <nav id="tabs">
+    <a href="#painel" data-t="painel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Painel</a>
+    <a href="#rebanho" data-t="rebanho"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rebanho</a>
+    <a href="#pesagem" data-t="pesagem"><svg viewBox="0 0 24 24"><path d="M5 20h14l-2-11H7z"/><circle cx="12" cy="6" r="2.5"/><path d="M12 13v3"/></svg>Pesagem</a>
+    <a href="#reproducao" data-t="reproducao"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg>Reprodução</a>
+    <a href="#despesas" data-t="despesas" class="so-desp"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Despesas</a>
+    <a href="#resumo" data-t="resumo"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo por lote</a>
+    <a href="#acessos" data-t="acessos" class="so-admin"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 11l2 2 4-4"/></svg>Acessos</a>
+  </nav>
+  <div class="addc so-editar"><b>Chegou animal novo na fazenda?</b><button type="button" id="novo">+ Novo animal</button></div>
+  <button type="button" class="xls" id="xls">Exportar Excel</button>
+  <button type="button" class="xls" id="bSair">Sair</button>
+</aside>
+<div>
+  <div class="topo">
+    <button type="button" class="menu" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar animal pelo brinco…" aria-label="Buscar animal" autocomplete="off"><div class="res" id="buscaRes"></div></div>
+    <div class="dir"><span class="sync wait" id="sync"><i></i><span>Conectando…</span></span><button type="button" id="salvo" class="salvo" aria-live="polite"></button><div class="eu"><i id="euI">BC</i><div><b id="euN">Bov Control</b><small id="euF"></small></div></div></div>
+  </div>
+<main>
+
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.pgrid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+@media(max-width:1150px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pgrid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.ct{font-size:13px;color:var(--mute);margin:0 0 10px}
+.hoje{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.hoje h2{font-size:30px;font-weight:700}.hoje .dt{color:var(--mute);font-size:13px}
+.anel{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--escuro) var(--p),var(--card) 0)}
+.anel div{width:88px;height:88px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;line-height:1.1}
+.anel b{font-size:24px;font-weight:700}.anel small{font-size:11px;color:var(--mute)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.trio b{display:block;font-size:17px;font-weight:600}.trio span{font-size:11px;color:var(--mute);line-height:1.3;display:block}
+.gmdl{display:grid;gap:9px}
+.gr{display:grid;grid-template-columns:88px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.gr .tr{position:relative;height:14px;background:var(--card);border-radius:99px}
+.gr .tr i{position:absolute;top:0;bottom:0;border-radius:99px}
+.gr .tr:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--mute);opacity:.5}
+.k4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.k4 div{background:var(--card);border-radius:16px;padding:12px 14px}
+.k4 div:first-child{background:var(--lima);color:#16341f}.k4 div:first-child span{color:#2d4a26}
+.k4 b{display:block;font-size:24px;font-weight:700;line-height:1.2}.k4 span{font-size:12px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--card);border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:99px;min-height:36px;font-size:13px;padding:0 14px;color:var(--mute)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:12px 0 4px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.ch{position:relative;height:300px;margin-top:10px;padding-left:52px}
+.ch .gl{position:absolute;left:52px;right:0;border-top:1px dashed var(--line);font-size:11px;color:var(--mute)}
+.ch .gl span{position:absolute;right:calc(100% + 8px);top:-9px;white-space:nowrap}
+.cols{position:absolute;left:52px;right:0;top:0;bottom:26px;display:flex;align-items:flex-end;gap:6px}
+.col{flex:1;height:100%;position:relative;display:flex;justify-content:center;align-items:flex-end;gap:3px}
+.col .b{display:block;width:min(28px,40%);border-radius:7px 7px 3px 3px;position:relative}
+.col .sob{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(28px,70%)}
+.col .lb{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.col .vl{position:absolute;bottom:calc(var(--h) + 4px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;white-space:nowrap;background:var(--ink);color:var(--panel);padding:1px 6px;border-radius:6px;display:none}
+.col:hover .vl,.col:focus .vl,.col.fix .vl{display:block}
+.l1{display:none}@media(max-width:600px){.l3{display:none}.l1{display:inline}.ch{padding-left:40px}.ch .gl,.cols{left:40px}.cols{gap:3px}}
+.titulo{flex-wrap:wrap}
+.chnota{font-size:12px;color:var(--mute);margin-top:30px}
+.pl{background:linear-gradient(170deg,var(--side),var(--side2));color:#eef4ee;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.pl h3{color:#fff;font-size:22px;margin:0}.pl p{margin:0;color:#c7d6cc;font-size:14px}
+.pl select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}.pl select option{color:#000}
+.pbar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--lima);border-radius:99px}
+.prow{display:flex;justify-content:space-between;font-size:12px;color:#c7d6cc}
+.pl .big{font-size:34px;font-weight:700;color:var(--lima);line-height:1}
+.pl button{background:var(--lima);color:#16341f;border:0;font-weight:600;margin-top:auto}
+</style>
+<section class="vw" id="v-painel">
+  <div class="titulo"><h1>Painel</h1></div>
+  <div class="pgrid">
+    <div class="cx"><p class="ct">Resumo de hoje</p><div class="hoje"><div><h2 id="hDia"></h2><div class="dt" id="hData"></div><div class="dt" id="hUlt" style="margin-top:8px"></div></div><div class="anel" id="hAnel"><div><span><b id="hDias">—</b><br><small>dias sem<br>pesagem</small></span></div></div></div><div class="trio" id="hTrio"></div></div>
+    <div class="cx"><p class="ct">GMD por lote (kg/dia)</p><div class="gmdl" id="pGmd"></div></div>
+    <div class="cx"><p class="ct">Rebanho</p><div class="k4" id="pK4"></div></div>
+  </div>
+  <div class="titulo"><h1 style="font-size:22px">Resumo</h1><div class="seg" role="tablist"><button type="button" class="on so-desp" data-g="gastos">Gastos por mês</button><button type="button" data-g="lotes">Animais e peso por lote</button></div></div>
+  <div class="pgrid2">
+    <div class="cx"><div id="gTit" class="ct"></div><div class="leg" id="gLeg"></div><div class="ch" id="gCh"></div><div class="chnota" id="gNota"></div></div>
+    <div class="pl so-lancar">
+      <h3>Pesagem em lote</h3>
+      <p id="plUlt"></p>
+      <label style="color:#c7d6cc">Lote<select id="plLote"></select></label>
+      <div><div class="big" id="plN"></div><p id="plNt"></p></div>
+      <div class="pbar"><i id="plBar"></i></div>
+      <div class="prow"><span id="plA"></span><span id="plB"></span></div>
+      <button type="button" id="plIr">Começar pesagem deste lote</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.vw{display:none}.vw.on{display:block}
+.bar{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:860px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar .q{grid-column:1/-1}}
+#tbA th[data-s]{cursor:pointer}
+#tbA tbody tr{cursor:pointer}#tbA tbody tr:hover{background:var(--card)}
+.br{font-weight:600;font-size:16px}
+.sel{display:none;flex-wrap:wrap;gap:10px;align-items:center;background:var(--lima);color:#16341f;padding:10px 14px;border-radius:16px;margin-bottom:12px}
+.sel.on{display:flex}.sel input{width:200px}
+.cont{color:var(--mute);font-size:13px;margin-top:12px}
+</style>
+<section class="vw" id="v-rebanho">
+  <div class="titulo"><h1>Rebanho</h1></div>
+  <div class="cx">
+  <div class="bar">
+    <input class="q" id="q" type="search" placeholder="Buscar brinco, mãe, dono ou observação" aria-label="Buscar">
+    <select id="fLote" aria-label="Lote"></select>
+    <select id="fCat" aria-label="Categoria"></select>
+    <select id="fSexo" aria-label="Sexo"><option value="">Machos e fêmeas</option><option>Fêmea</option><option>Macho</option></select>
+    <select id="fSt" aria-label="Situação"></select>
+  </div>
+  <div class="sel so-lancar" id="selBar"><b id="selN"></b><input id="selLote" list="dlLotes" placeholder="Novo lote" aria-label="Novo lote"><button type="button" class="pri" id="selMover">Mover para o lote</button><button type="button" id="selLimpar">Limpar seleção</button></div>
+  <div id="lista" class="scroll"></div>
+  <div class="cont" id="contagem"></div>
+  </div>
+</section>
+
+<style>
+.pctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:12px}
+@media(max-width:700px){.pctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pin{width:110px;text-align:end}.av{font-size:12px;margin-top:4px}.av:empty{display:none}
+.psave{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:8px}
+</style>
+<section class="vw" id="v-pesagem">
+  <div class="titulo"><h1>Pesagem em lote</h1></div>
+  <div class="cx">
+  <p class="mute" style="margin:0 0 12px">Escolha o lote e a data, digite os pesos (Enter passa para o próximo) e salve tudo de uma vez.</p>
+  <div class="pctl">
+    <label>Lote<select id="pLote"></select></label>
+    <label>Data da pesagem<input type="date" id="pData"></label>
+    <label>Buscar brinco<input type="search" id="pQ"></label>
+    <label>Observação<input id="pObs" placeholder="Opcional"></label>
+  </div>
+  <div id="pTab" class="scroll"></div>
+  <div class="psave so-lancar"><span id="pRes" class="mute"></span><button class="pri" type="button" id="pSalvar">Salvar pesagens</button></div>
+  </div>
+  <div class="cx" style="margin-top:18px"><h3>Histórico de pesagens</h3><div id="pHist" class="scroll"></div></div>
+</section>
+
+<style>
+.rform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.racoes{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.mini div{background:var(--panel);border-radius:20px;padding:16px 18px}
+.mini b{display:block;font-size:24px;font-weight:700}
+.mini span{font-size:12px;color:var(--mute)}
+.mini .hl{background:var(--lima);color:#16341f}.mini .hl span{color:#2d4a26}
+.act{display:flex;gap:6px}.act button{min-height:36px;padding:0 10px;font-size:13px}
+.armado{background:var(--erro)!important;color:#fff!important;border-color:var(--erro)!important}
+.Gestante{background:#e6f3c6;color:#2d4a14}.Não.gestante,.Vazia{background:#f6dcd8;color:#6e1f19}.Pendente{background:#fdf0d2;color:#6b4a07}
+</style>
+<section class="vw" id="v-reproducao">
+  <div class="titulo"><h1>Reprodução</h1></div>
+  <div class="mini" id="rKpi"></div>
+  <form class="cx rform so-lancar" id="rf" autocomplete="off" style="margin-bottom:18px">
+    <label>Brinco *<input name="brinco" list="dlBrincos" required></label>
+    <label>Tipo<select name="tipo"></select></label>
+    <label>Data<input name="data" type="date" required></label>
+    <label>Resultado<select name="resultado"></select></label>
+    <label>Data do diagnóstico<input name="diag" type="date"></label>
+    <label>Touro<input name="touro"></label>
+    <label>Sêmen<input name="semen"></label>
+    <label>Doadora<input name="doadora"></label>
+    <label>Previsão de parto<input name="previsao" type="date"></label>
+    <label>Observação<input name="obs"></label>
+    <div class="racoes full"><button class="pri" type="submit" id="rSalvar">Registrar</button><button type="button" id="rCancelar" hidden>Cancelar edição</button><span class="erro" id="rErro"></span></div>
+  </form>
+  <div class="cx">
+  <div class="bar" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><input class="q" id="rQ" type="search" placeholder="Buscar brinco ou touro" aria-label="Buscar"><select id="rFT" aria-label="Tipo"></select><select id="rFR" aria-label="Resultado"></select></div>
+  <div id="rTab" class="scroll"></div>
+  </div>
+</section>
+
+<style>
+.bars{display:grid;gap:8px;margin-bottom:24px}
+.brow{display:grid;grid-template-columns:90px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:13px}
+.brow i{display:block;height:20px;background:var(--escuro);border-radius:6px}
+.brow.cur i{background:var(--lima)}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:800px){.cols2{grid-template-columns:minmax(0,1fr)}}
+#dTab tbody tr{cursor:pointer}#dTab tbody tr:hover{background:var(--card)}
+</style>
+<section class="vw" id="v-despesas">
+  <div class="titulo"><h1>Despesas</h1></div>
+  <div class="mini" id="dKpi"></div>
+  <form class="cx rform so-editar" id="df" autocomplete="off" style="margin-bottom:18px">
+    <label>Data<input name="data" type="date" required></label>
+    <label>Tipo<select name="tipo"><option>Gasto</option><option>Receita</option></select></label>
+    <label>Valor (R$) *<input name="valor" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+    <label>Lote<input name="lote" list="dlLotes"></label>
+    <label>Brinco<input name="brinco" list="dlBrincos"></label>
+    <label>Descrição<input name="obs" required placeholder="Ex.: sal mineral"></label>
+    <div class="racoes full"><button class="pri" type="submit" id="dSalvar">Lançar</button><button type="button" id="dCancelar" hidden>Cancelar edição</button><button type="button" id="dExcluir" hidden>Excluir lançamento</button><span class="erro" id="dErro"></span></div>
+  </form>
+  <div class="cols2">
+    <div class="cx"><h3>Gastos por mês</h3><div class="bars" id="dBars"></div><h3>Gastos por lote</h3><div class="bars" id="dLotes"></div></div>
+    <div class="cx"><div class="bar" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><select id="dMes" aria-label="Mês"></select><input type="search" id="dQ" placeholder="Buscar descrição" aria-label="Buscar"></div><div id="dTab" class="scroll"></div></div>
+  </div>
+</section>
+
+<section class="vw" id="v-resumo">
+  <div class="titulo"><h1>Resumo por lote</h1></div>
+  <div class="mini" id="sKpi"></div>
+  <div class="cx" style="margin-bottom:18px"><h3>Por lote</h3><div id="sLote" class="scroll"></div></div>
+  <div class="cols2"><div class="cx"><h3>Por categoria</h3><div id="sCat" class="scroll"></div></div><div class="cx"><h3>Por dono</h3><div id="sDono" class="scroll"></div></div></div>
+  <p class="mute" style="font-size:13px;margin-top:18px">GMD (ganho médio diário) = diferença entre a última e a primeira pesagem, dividida pelos dias entre elas. A média considera todos os animais ativos com pelo menos duas pesagens, inclusive os que perderam peso.</p>
+</section>
+<section class="vw" id="v-acessos">
+  <div class="titulo"><h1>Acessos</h1></div>
+  <div class="mini" id="acKpi"></div>
+  <div class="cx" style="margin-bottom:18px"><h3 id="acTit">Pessoas</h3><p class="mute" style="margin:-6px 0 12px;font-size:13px">Escolha o nível de cada pessoa nesta fazenda. "Sem acesso" remove a pessoa da fazenda. Quem acabou de se cadastrar aparece como pendente.</p><div id="acTab" class="scroll"></div></div>
+  <div class="cx so-dono"><h3>Fazendas</h3><div id="fzLista" style="margin-bottom:12px"></div>
+    <form class="rform" id="fzForm" style="grid-template-columns:minmax(0,1fr) auto"><label>Nova fazenda<input name="nome" required maxlength="80"></label><button class="pri" type="submit" style="align-self:end">Criar fazenda</button></form></div>
+  <div class="cx" style="margin-top:18px"><h3>Níveis</h3><table><tbody>
+    <tr><td><b>Administrador</b></td><td>Tudo nesta fazenda, inclusive liberar e remover pessoas.</td></tr>
+    <tr><td><b>Gerente</b></td><td>Cadastra, edita e exclui animais, pesagens, reprodução e despesas. Não gerencia acessos.</td></tr>
+    <tr><td><b>Operador</b></td><td>Vê os dados dos animais e lança pesagens, movimentações e reprodução. Não exclui nada e não vê despesas.</td></tr>
+    <tr><td><b>Consulta</b></td><td>Só vê.</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,20,14,.55);display:none;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow-y:auto;z-index:20}
+.ov.on{display:flex}
+.pn{background:var(--panel);border-radius:22px;width:min(980px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.pn-h{background:var(--side);color:#f4f7f2;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pn-h h2{font-size:24px;font-weight:700}.pn-h small{display:block;font-size:14px;opacity:.85;margin-top:4px}
+.pn-h button{background:transparent;color:inherit;border-color:rgba(255,255,255,.4)}
+.pn-b{padding:20px;display:grid;gap:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.peso3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end;background:var(--card);padding:12px;border-radius:14px;margin-bottom:8px}
+@media(max-width:640px){.peso3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.chart{width:100%;height:160px;display:block;margin:6px 0 10px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pnT">
+  <div class="pn">
+    <div class="pn-h"><div><h2 id="pnT">Novo animal</h2><small id="pnS"></small></div><button type="button" id="fechar">Fechar</button></div>
+    <div class="pn-b">
+      <form id="fa" class="grid" autocomplete="off">
+        <label>Brinco *<input name="brinco" required maxlength="40"></label>
+        <label>Situação<select name="status"></select></label>
+        <label>Categoria<input name="categoria" list="dlCats"></label>
+        <label>Sexo<select name="sexo"><option>Fêmea</option><option>Macho</option></select></label>
+        <label>Raça<input name="raca" list="dlRacas"></label>
+        <label>Lote<input name="lote" list="dlLotes"></label>
+        <label>Nº da mãe<input name="mae" list="dlBrincos"></label>
+        <label>Nome/nº do pai<input name="pai"></label>
+        <label>Data de nascimento<input name="nascimento" type="date"></label>
+        <label>Data de entrada<input name="entrada" type="date"></label>
+        <label>Peso de entrada (kg)<input name="pesoEntrada" type="number" step="0.1" min="0" inputmode="decimal"></label>
+        <label>Valor de compra (R$)<input name="valorCompra" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label>Origem/Dono<input name="origem" list="dlDonos"></label>
+        <label>Data de venda<input name="dataVenda" type="date"></label>
+        <label>Valor de venda (R$)<input name="valorVenda" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label class="full">Observações<textarea name="obs" rows="2"></textarea></label>
+        <div class="acoes full"><div><button class="pri so-editar" type="submit" id="salvar">Salvar cadastro</button> <span class="erro" id="faErro"></span></div><button type="button" class="so-editar" id="excluir" style="color:var(--erro)">Excluir animal</button></div>
+      </form>
+      <section id="aHist">
+        <h3>Pesagens</h3>
+        <svg class="chart" id="aChart" aria-label="Evolução do peso"></svg>
+        <form class="peso3 so-lancar" id="fp" autocomplete="off">
+          <label>Data<input name="data" type="date" required></label>
+          <label>Peso (kg)<input name="peso" type="number" step="0.1" min="1" inputmode="decimal" required></label>
+          <label>Observação<input name="obs"></label>
+          <button class="pri" type="submit">Adicionar</button>
+        </form>
+        <p class="erro" id="fpAv" style="margin:0 0 8px"></p>
+        <div id="aPes" class="scroll"></div>
+        <h3 style="margin-top:24px">Movimentações</h3><div id="aMov" class="scroll"></div>
+        <h3 style="margin-top:24px">Reprodução</h3><div id="aRep" class="scroll"></div>
+        <h3 style="margin-top:24px">Despesas ligadas</h3><div id="aDesp" class="scroll"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<datalist id="dlLotes"></datalist><datalist id="dlCats"></datalist><datalist id="dlDonos"></datalist><datalist id="dlBrincos"></datalist><datalist id="dlRacas"></datalist>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST=['Ativo','Vendido','Morto','Transferido'];
+const CATS=['MATRIZ','ENGORDA','MAMANDO','NOVILHA','BEZERRO(A)','RECRIA','TOURO'];
+const RACAS=['Nelore','Girolando','Gir','Holandesa','Angus','Brahman','Senepol','Tabapuã','Jersey','Guzerá','Sindi','Mestiça'];
+const RTIPOS=['IATF','FIV','IA','Monta natural','Diagnóstico','Parto'];
+const RRES=['Pendente','Gestante','Não gestante','Vazia','Aborto','Nascido vivo','Natimorto'];
+let gModo='gastos',db=null,eu=null,fazendas=[],fazId=null,nivelAtual=null,perfis=[],acessosAll=[],maxU=8,ultCarga=0,animais=[],despesas=[],PES=[],MOV=[],REP=[],byP={},byM={},byR={},orig=null,pendentes=0,lento=false,erros=[],ultimoOk=null,fazenda='',podeEscrever=true,cur=null,sortK='brinco',sortD=1,sel=new Set(),pend={},rEdit=null,dEdit=null,tab='rebanho',pDirty=false;
+
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dias=(a,b)=>{const p=s=>{const [y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)};
+const addD=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
+const fD=s=>{if(!s)return '';const p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(s)};
+const fN=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fR=v=>'R$ '+fN(v,2);
+const sg=(v,d=0)=>v>0?`<span class="pos">+${fN(v,d)}</span>`:v<0?`<span class="neg">${fN(v,d)}</span>`:fN(v,d);
+const opts=(a,first)=>(first!=null?`<option value="">${esc(first)}</option>`:'')+a.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y),'pt-BR',{numeric:true}));
+const bid=b=>'b-'+String(b).replace(/ /g,'_').replace(/[^A-Za-z0-9_.~:@+-]/g,'_').slice(0,150);
+function msg(t){const m=$('#msg');m.textContent=t;m.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('on'),3500)}
+function tiraLoad(){const l=$('#load');if(l&&!l.classList.contains('fora')){l.classList.add('fora');setTimeout(()=>l.remove(),500)}}
+function sync(c,t){if(c!=='wait')tiraLoad();$('#sync').className='sync '+c;$('#sync span').textContent=t}
+function stSalvo(){const el=$('#salvo');if(pendentes){el.className='salvo wait';el.textContent=lento?`Salvando… o servidor está demorando (${pendentes})`:`Salvando… (${pendentes})`}else if(erros.length){el.className='salvo err';el.textContent=(erros.length>1?erros.length+' itens não foram salvos':erros[0]+' não foi salvo')+' · toque para fechar'}else if(ultimoOk){el.className='salvo ok';el.textContent='Tudo salvo às '+ultimoOk.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}else el.className='salvo'}
+$('#salvo').addEventListener('click',()=>{erros=[];stSalvo()});
+async function grava(label,fn){
+  pendentes++;stSalvo();const t=setTimeout(()=>{lento=true;stSalvo()},15000);
+  try{let r;try{r=await fn()}catch(e){if(e instanceof TypeError||(e&&/fetch|network/i.test(String(e.message)))){await new Promise(ok=>setTimeout(ok,600+Math.random()*900));r=await fn()}else throw e}ultimoOk=new Date();return r}
+  catch(e){erros.push(label);throw e}
+  finally{clearTimeout(t);pendentes--;if(!pendentes)lento=false;stSalvo()}
+}
+window.addEventListener('beforeunload',e=>{if(pendentes){e.preventDefault();e.returnValue=''}});
+function falha(e,txt){const m=String(e&&(e.message||e.msg)||''),c=e&&e.code;
+  if(c==='42501'||/row-level security|Sem permiss/i.test(m))msg('Você não tem permissão para fazer isso.');
+  else if(c==='23505')msg('Já existe um animal com esse brinco nesta fazenda.');
+  else if(/Limite de/.test(m))msg(m);
+  else msg(txt+(m?' ('+m+')':''))}
+
+function calc(a){
+  const ps=(byP[a.id]||[]).filter(p=>p.data&&+p.peso).slice().sort((x,y)=>x.data.localeCompare(y.data)||(x.criado||0)-(y.criado||0));
+  const f=ps[0],l=ps[ps.length-1];let ganho=0,gmd=null;
+  if(ps.length>=2){ganho=l.peso-f.peso;const d=dias(f.data,l.data);gmd=d>0?ganho/d:0}
+  return {ps,peso:l?+l.peso:(+a.pesoEntrada||0),ganho,gmd,ult:l?l.data:'',n:ps.length};
+}
+function agrupa(L){const g={};for(const x of L)(g[x.aid]=g[x.aid]||[]).push(x);return g}
+function recalc(){byP=agrupa(PES);byM=agrupa(MOV);byR=agrupa(REP);for(const a of animais)a._=calc(a)}
+const novoMov=(a,para,obs)=>({aid:a.id,brinco:a.brinco,data:hoje(),de:a.lote||'',para,fazDe:a.fazenda||fazenda,fazPara:a.fazenda||fazenda,obs,criado:Date.now()});
+const ativos=()=>animais.filter(a=>a.status==='Ativo');
+function stats(list){const peso=list.reduce((t,a)=>t+a._.peso,0);const g=list.filter(a=>a._.gmd!=null);return {n:list.length,peso,medio:list.length?peso/list.length:0,gmd:g.length?g.reduce((t,a)=>t+a._.gmd,0)/g.length:null,ng:g.length}}
+
+/* ---------- cabeçalho ---------- */
+function renderHead(){
+  $('#faz').textContent=fazenda||'Fazenda';
+  const s=stats(ativos());
+  $('#euF').textContent=(fazenda?fazenda+' · ':'')+(eu&&eu.dono?'Dono do sistema':NIV[nivelAtual]||'');
+  const lotes=uniq(animais.map(a=>a.lote));
+  $('#dlLotes').innerHTML=lotes.map(l=>`<option value="${esc(l)}">`).join('');
+  $('#dlCats').innerHTML=uniq([...CATS,...animais.map(a=>a.categoria)]).map(l=>`<option value="${esc(l)}">`).join('');
+  $('#dlDonos').innerHTML=uniq(animais.map(a=>a.origem)).map(l=>`<option value="${esc(l)}">`).join('');
+  $('#dlRacas').innerHTML=uniq([...RACAS,...animais.map(a=>a.raca)]).map(l=>`<option value="${esc(l)}">`).join('');
+  $('#dlBrincos').innerHTML=animais.map(a=>`<option value="${esc(a.brinco)}">`).join('');
+  for(const [id,arr,first] of [['#fLote',lotes,'Todos os lotes'],['#fCat',uniq(animais.map(a=>a.categoria)),'Todas as categorias'],['#pLote',lotes,'Todos os lotes']]){const el=$(id),v=el.value;el.innerHTML=opts(arr,first);el.value=arr.includes(v)?v:''}
+}
+
+/* ---------- rebanho ---------- */
+const COLS=[['brinco','Brinco'],['categoria','Categoria'],['sexo','Sexo'],['lote','Lote'],['peso','Peso atual'],['ganho','Ganho'],['gmd','GMD'],['ult','Últ. pesagem'],['origem','Dono'],['status','Situação']];
+function filtrados(){
+  const q=$('#q').value.trim().toLowerCase(),l=$('#fLote').value,c=$('#fCat').value,s=$('#fSexo').value,st=$('#fSt').value;
+  const r=animais.filter(a=>(!l||a.lote===l)&&(!c||a.categoria===c)&&(!s||a.sexo===s)&&(!st||a.status===st)&&(!q||[a.brinco,a.mae,a.pai,a.origem,a.obs,a.raca].some(v=>String(v||'').toLowerCase().includes(q))));
+  const val=a=>['peso','ganho','gmd','ult'].includes(sortK)?a._[sortK]??-1e9:a[sortK]||'';
+  return r.sort((x,y)=>{const a=val(x),b=val(y);return (typeof a==='number'?a-b:String(a).localeCompare(String(b),'pt-BR',{numeric:true}))*sortD});
+}
+function renderRebanho(){
+  const f=filtrados();
+  $('#contagem').textContent=`${f.length} de ${animais.length} animais · ${fN(f.reduce((t,a)=>t+a._.peso,0))} kg`;
+  if(!animais.length){$('#lista').innerHTML=`<div class="vazio"><b>Nenhum animal cadastrado</b>Toque em “+ Novo animal” para começar.</div>`;renderSel();return}
+  if(!f.length){$('#lista').innerHTML=`<div class="vazio"><b>Nenhum animal encontrado</b>Ajuste a busca ou os filtros.</div>`;renderSel();return}
+  const all=f.every(a=>sel.has(a.id));
+  $('#lista').innerHTML=`<table class="stack" id="tbA"><thead><tr><th><input type="checkbox" id="selAll" aria-label="Selecionar todos" ${all?'checked':''}></th>${COLS.map(([k,t])=>`<th data-s="${k}" class="${['peso','ganho','gmd'].includes(k)?'num':''}">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
+  f.map(a=>`<tr data-id="${esc(a.id)}"><td><input type="checkbox" class="ck" aria-label="Selecionar ${esc(a.brinco)}" ${sel.has(a.id)?'checked':''}></td><td class="br">${esc(a.brinco)}</td><td>${esc(a.categoria)}</td><td>${esc(a.sexo)}</td><td>${esc(a.lote)}</td><td class="num">${a._.peso?fN(a._.peso)+' kg':''}</td><td class="num">${a._.n>1?sg(a._.ganho):''}</td><td class="num">${a._.gmd!=null?sg(a._.gmd,3):''}</td><td>${fD(a._.ult)}</td><td>${esc(a.origem)}</td><td><span class="tag">${esc(a.status)}</span></td></tr>`).join('')+'</tbody></table>';
+  renderSel();
+}
+function renderSel(){for(const id of [...sel])if(!animais.some(a=>a.id===id))sel.delete(id);$('#selBar').classList.toggle('on',sel.size>0);$('#selN').textContent=sel.size+(sel.size===1?' animal selecionado':' animais selecionados')}
+$('#lista').addEventListener('click',e=>{
+  const th=e.target.closest('th[data-s]');if(th){const k=th.dataset.s;sortD=sortK===k?-sortD:1;sortK=k;renderRebanho();return}
+  if(e.target.id==='selAll'){for(const a of filtrados())e.target.checked?sel.add(a.id):sel.delete(a.id);renderRebanho();return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  if(e.target.classList.contains('ck')){e.target.checked?sel.add(tr.dataset.id):sel.delete(tr.dataset.id);renderSel();return}
+  if(e.target.closest('td:first-child'))return;
+  abrir(animais.find(a=>a.id===tr.dataset.id));
+});
+for(const id of ['#q','#fLote','#fCat','#fSexo','#fSt'])$(id).addEventListener('input',renderRebanho);
+$('#selLimpar').addEventListener('click',()=>{sel.clear();renderRebanho()});
+$('#selMover').addEventListener('click',async()=>{
+  const novo=$('#selLote').value.trim();if(!novo){msg('Digite o lote de destino.');return}if(!db)return;
+  const ids=[...sel];let ok=0;$('#selMover').disabled=true;
+  for(const id of ids){const a=animais.find(x=>x.id===id);if(!a||a.lote===novo)continue;
+    try{await grava('Movimentação do '+a.brinco,()=>apiMover(id,novo,'Movimentação em lote'));ok++;$('#selN').textContent=`Movendo… ${ok} de ${ids.length}`}catch(e){falha(e,'Falha ao mover '+a.brinco);break}}
+  $('#selMover').disabled=false;sel.clear();$('#selLote').value='';msg(ok+' animais movidos para '+novo);renderRebanho();
+});
+
+/* ---------- ficha do animal ---------- */
+const CAMPOS=['brinco','status','categoria','sexo','raca','lote','mae','pai','nascimento','entrada','pesoEntrada','valorCompra','origem','dataVenda','valorVenda','obs'];
+const NUMS=['pesoEntrada','valorCompra','valorVenda'];
+function abrir(a){
+  cur=a?a.id:null;const f=$('#fa');f.reset();$('#faErro').textContent='';desarmar($('#excluir'),'Excluir animal');
+  const v=a||{status:'Ativo',sexo:'Fêmea',lote:$('#fLote').value,categoria:$('#fCat').value,entrada:hoje()};
+  for(const k of CAMPOS)f[k].value=v[k]??'';
+  orig=a?Object.fromEntries(CAMPOS.map(k=>[k,f[k].value])):null;delete f.dataset.conf;
+  $('#excluir').hidden=!a;$('#aHist').hidden=!a;
+  $('#fp').reset();$('#fp').data.value=hoje();
+  renderFicha();
+  $('#ov').classList.add('on');document.body.style.overflow='hidden';
+}
+function renderFicha(){
+  const a=animais.find(x=>x.id===cur);
+  if(!a){$('#pnT').textContent=cur?'Animal removido':'Novo animal';$('#pnS').textContent='';return}
+  $('#pnT').textContent='Brinco '+a.brinco;
+  if(orig){const f=$('#fa');for(const k of CAMPOS){const nv=String(a[k]??'');if(f[k].value===orig[k]&&nv!==orig[k]&&document.activeElement!==f[k]){f[k].value=nv;orig[k]=nv}}}
+  $('#pnS').textContent=[a.categoria,a.lote,a._.peso?fN(a._.peso)+' kg':'',a._.gmd!=null?'GMD '+fN(a._.gmd,3)+' kg/dia':''].filter(Boolean).join(' · ');
+  const ps=a._.ps;
+  $('#aPes').innerHTML=ps.length?`<table><thead><tr><th>Data</th><th class="num">Peso</th><th class="num">Ganho</th><th class="num">GMD do intervalo</th><th>Observação</th><th></th></tr></thead><tbody>`+
+    ps.map((p,i)=>{const pr=ps[i-1],g=pr?p.peso-pr.peso:null,d=pr?dias(pr.data,p.data):0;return `<tr><td>${fD(p.data)}</td><td class="num">${fN(p.peso,p.peso%1?1:0)} kg</td><td class="num">${g==null?'':sg(g)}</td><td class="num">${g==null||!d?'':sg(g/d,3)}</td><td class="mute">${esc(p.obs)}</td><td><div class="act so-editar"><button type="button" data-dp="${esc(p.id)}">Apagar</button></div></td></tr>`}).reverse().join('')+'</tbody></table>':'<p class="mute">Nenhuma pesagem registrada.</p>';
+  chart(ps);fpAviso();
+  const mv=(byM[a.id]||[]).slice().sort((x,y)=>y.data.localeCompare(x.data));
+  $('#aMov').innerHTML=mv.length?`<table><thead><tr><th>Data</th><th>Lote anterior</th><th>Novo lote</th><th>Observação</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${fD(m.data)}</td><td>${esc(m.de)}</td><td><b>${esc(m.para)}</b></td><td class="mute">${esc(m.obs)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhuma movimentação.</p>';
+  const rp=(byR[a.id]||[]).slice().sort((x,y)=>y.data.localeCompare(x.data));
+  $('#aRep').innerHTML=(rp.length?`<table><thead><tr><th>Data</th><th>Tipo</th><th>Resultado</th><th>Touro / sêmen</th><th>Previsão de parto</th></tr></thead><tbody>${rp.map(r=>`<tr><td>${fD(r.data)}</td><td>${esc(r.tipo)}</td><td><span class="tag ${esc(r.resultado)}">${esc(r.resultado)}</span></td><td>${esc([r.touro,r.semen].filter(Boolean).join(' · '))}</td><td>${fD(r.previsao)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhum registro.</p>')+`<button type="button" id="aNovoR" class="so-lancar" style="margin-top:10px">+ Registro de reprodução</button>`;
+  const dp=despesas.filter(d=>d.brinco&&d.brinco===a.brinco);
+  $('#aDesp').innerHTML=dp.length?`<table><tbody>${dp.map(d=>`<tr><td>${fD(d.data)}</td><td>${esc(d.obs)}</td><td class="num">${fR(d.valor)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhuma despesa lançada com este brinco.</p>';
+}
+function chart(ps){
+  const svg=$('#aChart');if(ps.length<2){svg.style.display='none';return}svg.style.display='';
+  const W=svg.clientWidth||600,H=160,p=28,mn=Math.min(...ps.map(x=>+x.peso)),mx=Math.max(...ps.map(x=>+x.peso)),r=mx-mn||1,t0=dias(ps[0].data,ps[ps.length-1].data)||1;
+  const pt=ps.map(x=>[p+dias(ps[0].data,x.data)/t0*(W-2*p),H-p-(x.peso-mn)/r*(H-2*p)]);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<polyline points="${pt.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#478933" stroke-width="3"/>`+pt.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#fcb12a"/><text x="${q[0]}" y="${q[1]-10}" font-size="12" text-anchor="${i===0?'start':i===pt.length-1?'end':'middle'}" fill="currentColor">${fN(ps[i].peso)} kg</text><text x="${q[0]}" y="${H-6}" font-size="11" text-anchor="${i===0?'start':i===pt.length-1?'end':'middle'}" fill="currentColor" opacity=".6">${esc(fD(ps[i].data).slice(0,5))}</text>`).join('');
+}
+function fpAviso(){const a=animais.find(x=>x.id===cur),d=$('#fp').data.value,ex=a?a._.ps.filter(p=>p.data===d):[];$('#fpAv').textContent=ex.length?'Atenção: este animal já tem pesagem em '+fD(d)+' ('+ex.map(p=>fN(p.peso,p.peso%1?1:0)+' kg').join(', ')+'). Se adicionar, a nova pesagem será somada ao histórico.':''}
+$('#fp').data.addEventListener('input',fpAviso);
+function fechar(){$('#ov').classList.remove('on');document.body.style.overflow='';cur=null}
+$('#fechar').addEventListener('click',fechar);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')fechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on'))fechar()});
+$('#novo').addEventListener('click',()=>abrir(null));
+$('#aHist').addEventListener('click',async e=>{
+  if(e.target.id==='aNovoR'){const a=animais.find(x=>x.id===cur);fechar();location.hash='reproducao';rReset();$('#rf').brinco.value=a?a.brinco:'';$('#rf').tipo.focus();return}
+  const b=e.target.closest('[data-dp]');if(!b)return;
+  if(!b.classList.contains('armado')){armar(b,'Confirmar');return}
+  if(!db)return;const id=b.dataset.dp;
+  try{await grava('Exclusão de pesagem',()=>apiDel('pesagens',id));msg('Pesagem apagada.')}catch(er){falha(er,'Não foi possível apagar.')}
+});
+function armar(b,t){b.dataset.t=b.textContent;b.classList.add('armado');b.textContent=t;setTimeout(()=>desarmar(b),4000)}
+function desarmar(b,t){b.classList.remove('armado');if(t||b.dataset.t)b.textContent=t||b.dataset.t}
+
+$('#fa').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db){$('#faErro').textContent='Sem conexão com o banco de dados.';return}
+  const f=e.target,d={};for(const k of CAMPOS){const v=f[k].value.trim();d[k]=NUMS.includes(k)?(v?Number(v):''):v}
+  d.categoria=d.categoria.toUpperCase();if(!d.brinco){$('#faErro').textContent='Informe o brinco.';return}
+  const dup=animais.find(a=>a.brinco.toLowerCase()===d.brinco.toLowerCase()&&a.id!==cur);
+  if(dup){$('#faErro').textContent='Já existe um animal com o brinco '+d.brinco+'.';return}
+  if(d.dataVenda&&d.status==='Ativo')d.status='Vendido';
+  const a=animais.find(x=>x.id===cur);
+  if(a&&orig){
+    const mud={};for(const k of CAMPOS)if(String(d[k]??'')!==orig[k])mud[k]=d[k];
+    if(!Object.keys(mud).length){$('#faErro').textContent='Nada foi alterado.';return}
+    const conf=Object.keys(mud).filter(k=>String(a[k]??'')!==orig[k]);
+    if(conf.length&&!f.dataset.conf){f.dataset.conf='1';$('#faErro').textContent='Atenção: outro dispositivo alterou '+conf.map(k=>f[k].closest('label').firstChild.textContent.trim()+' (agora: '+(a[k]||'vazio')+')').join(', ')+' enquanto você editava. Toque em Salvar de novo para gravar o seu valor.';return}
+    delete f.dataset.conf;$('#salvar').disabled=true;$('#faErro').textContent='';
+    const outros={...mud};delete outros.lote;
+    try{await grava('Cadastro do '+a.brinco,async()=>{if(Object.keys(outros).length)await apiUpd('animais',a.id,outros);if('lote' in mud)await apiMover(a.id,mud.lote,'Alteração feita pelo cadastro do animal')});
+      for(const k in mud)orig[k]=String(mud[k]??'');msg('Cadastro salvo.')}catch(er){falha(er,'Não foi possível salvar o cadastro.')}
+    $('#salvar').disabled=false;return}
+  $('#salvar').disabled=true;$('#faErro').textContent='';
+  try{const n=await grava('Cadastro do '+d.brinco,async()=>{const n=await apiIns('animais',{...d,fazenda:fazId});if(d.pesoEntrada)await apiIns('pesagens',{aid:n.id,fazenda:fazId,data:d.entrada||hoje(),peso:d.pesoEntrada,obs:'Peso de entrada'});return n});
+    cur=n.id;orig=Object.fromEntries(CAMPOS.map(k=>[k,String(d[k]??'')]));msg('Animal '+d.brinco+' cadastrado.');$('#excluir').hidden=false;$('#aHist').hidden=false;recalc();renderFicha()}
+  catch(er){falha(er,'Não foi possível cadastrar.')}
+  $('#salvar').disabled=false;
+});
+$('#fp').addEventListener('submit',async e=>{
+  e.preventDefault();const a=animais.find(x=>x.id===cur);if(!a||!db)return;const f=e.target;
+  const p={data:f.data.value,peso:Number(f.peso.value),obs:f.obs.value.trim()};
+  try{await grava('Pesagem do '+a.brinco,()=>apiIns('pesagens',{...p,aid:a.id,fazenda:fazId}));f.peso.value='';f.obs.value='';msg('Pesagem adicionada.')}catch(er){falha(er,'Não foi possível salvar a pesagem.')}
+});
+$('#excluir').addEventListener('click',async()=>{
+  const b=$('#excluir');if(!b.classList.contains('armado')){armar(b,'Toque de novo para excluir');return}
+  const a=animais.find(x=>x.id===cur);if(!a||!db)return;
+  try{await grava('Exclusão do '+a.brinco,()=>apiDel('animais',a.id));fechar();msg('Animal '+a.brinco+' excluído.')}catch(er){falha(er,'Não foi possível excluir.')}
+});
+
+/* ---------- pesagem em lote ---------- */
+function pLista(){const l=$('#pLote').value,q=$('#pQ').value.trim().toLowerCase();return ativos().filter(a=>(!l||a.lote===l)&&(!q||a.brinco.toLowerCase().includes(q))).sort((x,y)=>x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true}))}
+function renderPesagem(force){
+  if(!force&&$('#pTab').contains(document.activeElement)){pDirty=true;return}pDirty=false;
+  if(!$('#pData').value)$('#pData').value=hoje();
+  const L=pLista();
+  $('#pTab').innerHTML=L.length?`<table class="stack"><thead><tr><th>Brinco</th><th>Categoria</th><th>Lote</th><th class="num">Último peso</th><th>Novo peso (kg)</th><th class="num">Ganho</th><th class="num">GMD</th></tr></thead><tbody>`+
+    L.map(a=>`<tr data-id="${esc(a.id)}"><td class="br">${esc(a.brinco)}</td><td>${esc(a.categoria)}</td><td>${esc(a.lote)}</td><td class="num">${a._.peso?fN(a._.peso)+' kg':''} <span class="mute">${fD(a._.ult)}</span></td><td><input class="pin" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(pend[a.id]||'')}" aria-label="Novo peso de ${esc(a.brinco)}"><div class="av erro"></div></td><td class="num g"></td><td class="num m"></td></tr>`).join('')+'</tbody></table>':'<div class="vazio"><b>Nenhum animal ativo neste lote</b></div>';
+  for(const tr of $('#pTab').querySelectorAll('tr[data-id]'))pCalc(tr);
+  pResumo();renderPHist();
+}
+function pCalc(tr){const a=animais.find(x=>x.id===tr.dataset.id),v=+pend[tr.dataset.id];const g=tr.querySelector('.g'),m=tr.querySelector('.m');
+  const dd=$('#pData').value,ex=a?a._.ps.filter(p=>p.data===dd):[];tr.querySelector('.av').textContent=ex.length?'Atenção: já pesado em '+fD(dd)+' ('+ex.map(p=>fN(p.peso,p.peso%1?1:0)+' kg').join(', ')+')':'';
+  if(!a||!v||!a._.ult){g.innerHTML='';m.innerHTML='';return}const d=dias(a._.ult,$('#pData').value),gn=v-a._.peso;g.innerHTML=sg(gn);m.innerHTML=d>0?sg(gn/d,3):''}
+function pResumo(){const ids=Object.keys(pend).filter(k=>+pend[k]>0);const t=ids.reduce((s,k)=>s+ +pend[k],0);const dd=$('#pData').value,dup=ids.filter(k=>{const a=animais.find(x=>x.id===k);return a&&a._.ps.some(p=>p.data===dd)}).length;$('#pRes').innerHTML=ids.length?`${ids.length} pesos digitados · média ${fN(t/ids.length,1)} kg`+(dup?` · <span class="neg">Atenção: ${dup} ${dup===1?'animal já tem':'animais já têm'} pesagem em ${fD(dd)}. Se salvar, a pesagem nova será somada ao histórico.</span>`:''):'Nenhum peso digitado';$('#pSalvar').disabled=!ids.length}
+$('#pTab').addEventListener('input',e=>{if(!e.target.classList.contains('pin'))return;const tr=e.target.closest('tr');pend[tr.dataset.id]=e.target.value;pCalc(tr);pResumo()});
+$('#pTab').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('pin'))return;e.preventDefault();const all=[...$('#pTab').querySelectorAll('.pin')];const n=all[all.indexOf(e.target)+1];if(n){n.focus();n.select()}else $('#pSalvar').focus()});
+$('#pTab').addEventListener('focusout',()=>setTimeout(()=>{if(pDirty&&!$('#pTab').contains(document.activeElement))renderPesagem()},0));
+for(const id of ['#pLote','#pQ'])$(id).addEventListener('input',()=>renderPesagem(true));
+$('#pData').addEventListener('input',()=>{for(const tr of $('#pTab').querySelectorAll('tr[data-id]'))pCalc(tr);pResumo()});
+$('#pSalvar').addEventListener('click',async()=>{
+  if(!db)return;const data=$('#pData').value;if(!data){msg('Informe a data da pesagem.');return}
+  const obs=$('#pObs').value.trim()||'Pesagem em lote';const ids=Object.keys(pend).filter(k=>+pend[k]>0);let ok=0;const b=$('#pSalvar');b.disabled=true;
+  for(const id of ids){const a=animais.find(x=>x.id===id);if(!a){delete pend[id];continue}
+    try{await grava('Pesagem do '+a.brinco,()=>apiIns('pesagens',{aid:id,fazenda:fazId,data,peso:Number(pend[id]),obs}));delete pend[id];ok++;b.textContent=`Salvando ${ok} de ${ids.length}…`}catch(e){falha(e,'Falha ao salvar o brinco '+a.brinco);break}}
+  b.textContent='Salvar pesagens';msg(ok+' pesagens salvas.');renderPesagem(true);
+});
+function renderPHist(){
+  const g={};for(const a of animais)for(const p of a._.ps){(g[p.data]=g[p.data]||{n:0,t:0,l:new Set()});g[p.data].n++;g[p.data].t+= +p.peso;g[p.data].l.add(a.lote)}
+  const ds=Object.keys(g).sort().reverse();
+  $('#pHist').innerHTML=ds.length?`<table class="stack"><thead><tr><th>Data</th><th class="num">Animais pesados</th><th class="num">Peso médio</th><th class="num">Peso total</th><th>Lotes</th></tr></thead><tbody>${ds.map(d=>`<tr><td><b>${fD(d)}</b></td><td class="num">${g[d].n}</td><td class="num">${fN(g[d].t/g[d].n,1)} kg</td><td class="num">${fN(g[d].t)} kg</td><td class="mute">${esc(uniq([...g[d].l]).join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhuma pesagem ainda.</p>';
+}
+
+/* ---------- reprodução ---------- */
+const rf=$('#rf');rf.tipo.innerHTML=opts(RTIPOS);rf.resultado.innerHTML=opts(RRES);
+$('#rFT').innerHTML=opts(RTIPOS,'Todos os tipos');$('#rFR').innerHTML=opts(RRES,'Todos os resultados');
+function rReset(){rEdit=null;rf.reset();rf.data.value=hoje();$('#rSalvar').textContent='Registrar';$('#rCancelar').hidden=true;$('#rErro').textContent=''}
+function prev(){const t=rf.tipo.value,d=rf.data.value;if(!d||!['IATF','FIV','IA','Monta natural'].includes(t))return;rf.previsao.value=addD(d,t==='FIV'?276:283)}
+rf.tipo.addEventListener('change',()=>{if(!rEdit)prev();if(rf.tipo.value==='Parto')rf.resultado.value='Nascido vivo'});
+rf.data.addEventListener('change',()=>{if(!rEdit)prev()});
+function rRows(){const r=[];for(const x of REP){const a=animais.find(y=>y.id===x.aid);if(a)r.push({...x,brinco:a.brinco,lote:a.lote})}return r}
+function renderRepro(){
+  const R=rRows(),h=hoje();
+  const ultimo={};for(const r of R.filter(r=>r.tipo!=='Parto'&&r.tipo!=='Diagnóstico').sort((x,y)=>x.data.localeCompare(y.data)))ultimo[r.aid]=r;
+  const parto=new Set(R.filter(r=>r.tipo==='Parto').map(r=>r.aid+'|'+r.data));
+  const gest=Object.values(ultimo).filter(r=>r.resultado==='Gestante'&&!R.some(p=>p.aid===r.aid&&p.tipo==='Parto'&&p.data>=r.data));
+  const prox=gest.filter(r=>r.previsao&&r.previsao>=h&&dias(h,r.previsao)<=60);
+  const atras=gest.filter(r=>r.previsao&&r.previsao<h);
+  const ins=Object.values(ultimo).filter(r=>r.resultado==='Gestante'||r.resultado==='Não gestante');
+  const taxa=ins.length?ins.filter(r=>r.resultado==='Gestante').length/ins.length*100:null;
+  $('#rKpi').innerHTML=`<div class="hl"><b>${gest.length}</b><span>vacas gestantes sem parto registrado</span></div><div><b>${prox.length}</b><span>partos previstos nos próximos 60 dias${atras.length?` · ${atras.length} já passaram da data`:''}</span></div><div><b>${taxa==null?'—':fN(taxa,0)+'%'}</b><span>taxa de prenhez (último serviço diagnosticado)</span></div><div><b>${R.filter(r=>r.tipo==='Parto').length}</b><span>partos registrados</span></div>`;
+  const q=$('#rQ').value.trim().toLowerCase(),t=$('#rFT').value,rs=$('#rFR').value;
+  const L=R.filter(r=>(!t||r.tipo===t)&&(!rs||r.resultado===rs)&&(!q||[r.brinco,r.touro,r.semen,r.doadora].some(v=>String(v||'').toLowerCase().includes(q)))).sort((x,y)=>y.data.localeCompare(x.data)||x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true}));
+  $('#rTab').innerHTML=L.length?`<table class="stack"><thead><tr><th>Brinco</th><th>Tipo</th><th>Data</th><th>Resultado</th><th>Diagnóstico</th><th>Touro / sêmen</th><th>Previsão de parto</th><th>Observação</th><th></th></tr></thead><tbody>${L.map(r=>{const p=r.previsao&&r.resultado==='Gestante'&&!R.some(x=>x.aid===r.aid&&x.tipo==='Parto'&&x.data>=r.data);return `<tr><td class="br">${esc(r.brinco)}</td><td>${esc(r.tipo)}</td><td>${fD(r.data)}</td><td><span class="tag ${esc(r.resultado)}">${esc(r.resultado)}</span></td><td>${fD(r.diag)}</td><td>${esc([r.touro,r.semen,r.doadora].filter(Boolean).join(' · '))}</td><td>${p?'<b>'+fD(r.previsao)+'</b>'+(r.previsao<h?' <span class="neg">atrasado</span>':''):fD(r.previsao)}</td><td class="mute">${esc(r.obs)}</td><td><div class="act"><button type="button" class="so-lancar" data-re="${esc(r.id)}">Editar</button><button type="button" class="so-editar" data-rd="${esc(r.id)}">Apagar</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="vazio"><b>Nenhum registro</b></div>';
+}
+for(const id of ['#rQ','#rFT','#rFR'])$(id).addEventListener('input',renderRepro);
+$('#rCancelar').addEventListener('click',rReset);
+$('#rTab').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-re]'),dl=e.target.closest('[data-rd]');
+  if(ed){const r=REP.find(x=>x.id===ed.dataset.re),a=r&&animais.find(x=>x.id===r.aid);if(!r||!a)return;rEdit=r.id;
+    rf.brinco.value=a.brinco;for(const k of ['tipo','data','resultado','diag','touro','semen','doadora','previsao','obs'])rf[k].value=r[k]||'';$('#rSalvar').textContent='Salvar alteração';$('#rCancelar').hidden=false;rf.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(dl){if(!dl.classList.contains('armado')){armar(dl,'Confirmar');return}
+    if(!db)return;const id=dl.dataset.rd;
+    try{await grava('Exclusão de registro de reprodução',()=>apiDel('repro',id));msg('Registro apagado.')}catch(er){falha(er,'Não foi possível apagar.')}}
+});
+rf.addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;const br=rf.brinco.value.trim();const a=animais.find(x=>x.brinco.toLowerCase()===br.toLowerCase());
+  if(!a){$('#rErro').textContent='Brinco '+br+' não está cadastrado.';return}
+  const r={};for(const k of ['tipo','data','resultado','diag','touro','semen','doadora','previsao','obs'])r[k]=rf[k].value.trim();
+  Object.assign(r,{aid:a.id,brinco:a.brinco});
+  const ed=rEdit;
+  try{await grava('Reprodução do '+a.brinco,()=>ed?apiUpd('repro',ed,r):apiIns('repro',{...r,fazenda:fazId}));msg(ed?'Registro alterado.':'Registro salvo.');rReset()}catch(er){falha(er,'Não foi possível salvar.')}
+});
+
+/* ---------- despesas ---------- */
+const df=$('#df');
+function dReset(){dEdit=null;df.reset();df.data.value=hoje();$('#dSalvar').textContent='Lançar';$('#dCancelar').hidden=true;$('#dExcluir').hidden=true;desarmar($('#dExcluir'),'Excluir lançamento');$('#dErro').textContent=''}
+const mesN=m=>{const [y,mm]=m.split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm-1]+'/'+y.slice(2)};
+function renderDesp(){
+  const G=despesas.filter(d=>d.tipo!=='Receita'),Rc=despesas.filter(d=>d.tipo==='Receita');
+  const meses=uniq(despesas.map(d=>String(d.data).slice(0,7))).reverse();
+  const mv=$('#dMes').value;$('#dMes').innerHTML=opts(meses.map(mesN),'Todos os meses');[...$('#dMes').options].forEach((o,i)=>{if(i)o.value=meses[i-1]});$('#dMes').value=meses.includes(mv)?mv:'';
+  const tot=G.reduce((t,d)=>t+ +d.valor,0),mA=hoje().slice(0,7),tm=G.filter(d=>d.data.startsWith(mA)).reduce((t,d)=>t+ +d.valor,0);
+  const porMes={};for(const d of G){const m=d.data.slice(0,7);porMes[m]=(porMes[m]||0)+ +d.valor}
+  const nA=ativos().length;
+  $('#dKpi').innerHTML=`<div class="hl"><b>${fR(tot)}</b><span>total de gastos</span></div><div><b>${fR(tm)}</b><span>gastos neste mês</span></div><div><b>${fR(Object.keys(porMes).length?tot/Object.keys(porMes).length:0)}</b><span>média por mês</span></div><div><b>${nA?fR(tot/nA):'—'}</b><span>gasto por animal ativo</span></div>`+(Rc.length?`<div><b>${fR(Rc.reduce((t,d)=>t+ +d.valor,0))}</b><span>receitas lançadas</span></div>`:'');
+  const mx=Math.max(1,...Object.values(porMes));
+  $('#dBars').innerHTML=Object.keys(porMes).sort().map(m=>`<div class="brow${m===mA?' cur':''}"><span>${mesN(m)}</span><i style="width:${porMes[m]/mx*100}%"></i><span class="num">${fR(porMes[m])}</span></div>`).join('')||'<p class="mute">Nada lançado.</p>';
+  const pl={};for(const d of G){const l=d.lote||'Geral (sem lote)';pl[l]=(pl[l]||0)+ +d.valor}const ml=Math.max(1,...Object.values(pl));
+  $('#dLotes').innerHTML=Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="brow"><span>${esc(l)}</span><i style="width:${v/ml*100}%"></i><span class="num">${fR(v)}</span></div>`).join('');
+  const q=$('#dQ').value.trim().toLowerCase(),m=$('#dMes').value;
+  const L=despesas.filter(d=>(!m||d.data.startsWith(m))&&(!q||[d.obs,d.lote,d.brinco].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>b.data.localeCompare(a.data)||(b.criado||0)-(a.criado||0));
+  const sub=L.reduce((t,d)=>t+(d.tipo==='Receita'?-1:1)*d.valor,0);
+  $('#dTab').innerHTML=L.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Lote</th><th class="num">Valor</th></tr></thead><tbody>${L.map(d=>`<tr data-id="${esc(d.id)}"><td>${fD(d.data)}</td><td>${esc(d.obs)}${d.brinco?' <span class="mute">· brinco '+esc(d.brinco)+'</span>':''}</td><td>${esc(d.lote)}</td><td class="num ${d.tipo==='Receita'?'pos':''}">${d.tipo==='Receita'?'+ ':''}${fR(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3"><b>${L.length} lançamentos</b></td><td class="num"><b>${fR(sub)}</b></td></tr></tfoot></table>`:'<div class="vazio"><b>Nenhum lançamento</b></div>';
+}
+for(const id of ['#dMes','#dQ'])$(id).addEventListener('input',renderDesp);
+$('#dTab').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr||!document.body.classList.contains('pv-editar'))return;const d=despesas.find(x=>x.id===tr.dataset.id);if(!d)return;dEdit=d.id;
+  for(const k of ['data','tipo','valor','lote','brinco','obs'])df[k].value=d[k]??'';$('#dSalvar').textContent='Salvar alteração';$('#dCancelar').hidden=false;$('#dExcluir').hidden=false;df.scrollIntoView({behavior:'smooth',block:'start'})});
+$('#dCancelar').addEventListener('click',dReset);
+$('#dExcluir').addEventListener('click',async()=>{const b=$('#dExcluir');if(!b.classList.contains('armado')){armar(b,'Confirmar exclusão');return}if(!db||!dEdit)return;
+  const id=dEdit;try{await grava('Exclusão de despesa',()=>apiDel('despesas',id));msg('Lançamento excluído.');dReset()}catch(er){falha(er,'Não foi possível excluir.')}});
+df.addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;const d={};for(const k of ['data','tipo','lote','brinco','obs'])d[k]=df[k].value.trim();d.valor=Number(df.valor.value);
+  if(!(d.valor>0)){$('#dErro').textContent='Informe um valor.';return}
+  const id=dEdit;
+  try{await grava('Despesa "'+d.obs+'"',()=>id?apiUpd('despesas',id,d):apiIns('despesas',{...d,fazenda:fazId}));msg(id?'Lançamento alterado.':'Lançamento salvo.');dReset()}catch(er){falha(er,'Não foi possível salvar.')}
+});
+
+/* ---------- resumo ---------- */
+function tabela(rows,keyT){
+  return `<table class="stack"><thead><tr><th>${keyT}</th><th class="num">Animais</th><th class="num">Peso total</th><th class="num">Peso médio</th><th class="num">GMD médio</th></tr></thead><tbody>${rows.map(([k,s])=>`<tr><td><b>${esc(k||'(sem)')}</b></td><td class="num">${s.n}</td><td class="num">${fN(s.peso)} kg</td><td class="num">${fN(s.medio,1)} kg</td><td class="num">${s.gmd==null?'—':sg(s.gmd,3)}</td></tr>`).join('')}</tbody></table>`;
+}
+function grupo(f){const A=ativos(),g={};for(const a of A)(g[f(a)]=g[f(a)]||[]).push(a);return Object.entries(g).map(([k,l])=>[k,stats(l)]).sort((a,b)=>b[1].n-a[1].n)}
+function renderResumo(){
+  const A=ativos(),s=stats(A),np=animais.reduce((t,a)=>t+a._.n,0),gt=despesas.filter(d=>d.tipo!=='Receita').reduce((t,d)=>t+ +d.valor,0);
+  const fe=A.filter(a=>a.sexo==='Fêmea').length;
+  $('#sKpi').innerHTML=`<div class="hl"><b>${s.n}</b><span>animais ativos · ${fe} fêmeas, ${s.n-fe} machos</span></div><div><b>${fN(s.peso)} kg</b><span>peso atual total</span></div><div><b>${fN(s.medio,1)} kg</b><span>peso médio atual</span></div><div><b>${s.gmd==null?'—':fN(s.gmd,3)}</b><span>GMD médio (kg/dia) · ${s.ng} animais</span></div><div><b>${fN(np)}</b><span>pesagens registradas</span></div><div><b>${fR(gt)}</b><span>total de gastos</span></div>`;
+  $('#sLote').innerHTML=tabela(grupo(a=>a.lote),'Lote');
+  $('#sCat').innerHTML=tabela(grupo(a=>a.categoria),'Categoria');
+  $('#sDono').innerHTML=tabela(grupo(a=>a.origem),'Dono');
+}
+
+/* ---------- painel ---------- */
+const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],MC=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+function ultimaPes(){let u='';for(const p of PES)if(p.data>u)u=p.data;return u}
+function nice(v){if(v<=0)return 1;const e=10**Math.floor(Math.log10(v)),f=v/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+const curto=v=>v>=1000?fN(v/1000,v>=10000?0:1)+' mil':fN(v);
+function renderPainel(){
+  const d=new Date(),h=hoje(),u=ultimaPes(),dd=u?dias(u,h):null;
+  $('#hDia').textContent=DIAS[d.getDay()];
+  $('#hData').textContent=d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
+  $('#hUlt').textContent=u?`Última pesagem: ${fD(u)} · ${PES.filter(p=>p.data===u).length} animais pesados`:'Nenhuma pesagem registrada';
+  $('#hDias').textContent=dd==null?'—':dd;$('#hAnel').style.setProperty('--p','100%');
+  const R=rRows(),ult={};for(const r of R.filter(r=>r.tipo!=='Parto'&&r.tipo!=='Diagnóstico').sort((x,y)=>x.data.localeCompare(y.data)))ult[r.aid]=r;
+  const gest=Object.values(ult).filter(r=>r.resultado==='Gestante'&&!R.some(p=>p.aid===r.aid&&p.tipo==='Parto'&&p.data>=r.data));
+  const prox=gest.filter(r=>r.previsao&&r.previsao>=h&&dias(h,r.previsao)<=60).length,atr=gest.filter(r=>r.previsao&&r.previsao<h).length;
+  const gm=despesas.filter(x=>x.tipo!=='Receita'&&String(x.data).startsWith(h.slice(0,7))).reduce((t,x)=>t+ +x.valor,0);
+  $('#hTrio').innerHTML=`<div><b>${prox}</b><span>partos previstos em 60 dias</span></div><div><b class="${atr?'neg':''}">${atr}</b><span>partos atrasados</span></div>${podeDesp()?`<div><b>${fR(gm)}</b><span>gastos neste mês</span></div>`:`<div><b>${fN(ativos().length)}</b><span>animais ativos</span></div>`}`;
+  const gl=grupo(a=>a.lote).filter(([,s])=>s.gmd!=null).sort((a,b)=>b[1].gmd-a[1].gmd),mx=Math.max(.01,...gl.map(([,s])=>Math.abs(s.gmd)));
+  $('#pGmd').innerHTML=gl.length?gl.map(([k,s])=>{const w=Math.abs(s.gmd)/mx*50;return `<div class="gr"><span>${esc(k||'(sem lote)')}</span><div class="tr"><i style="${s.gmd>=0?`left:50%;width:${w}%;background:var(--lima)`:`right:50%;width:${w}%;background:var(--erro)`}"></i></div><span class="num ${s.gmd>=0?'pos':'neg'}">${fN(s.gmd,3)}</span></div>`}).join(''):'<p class="mute">Nenhum lote com animais pesados duas vezes.</p>';
+  const s=stats(ativos());
+  $('#pK4').innerHTML=`<div><b>${fN(s.n)}</b><span>animais ativos</span></div><div><b>${fN(s.peso)}</b><span>kg de peso total</span></div><div><b>${fN(s.medio,1)}</b><span>kg de peso médio</span></div><div><b>${s.gmd==null?'—':fN(s.gmd,3)}</b><span>kg/dia de GMD médio</span></div>`;
+  renderGraf();renderPl();
+}
+function renderGraf(){
+  const grid=(mx,lab)=>[0,.25,.5,.75,1].map(f=>`<div class="gl" style="bottom:calc(26px + ${f}*(100% - 26px))">${lab?`<span>${lab(mx*f)}</span>`:''}</div>`).join('');
+  let html='',nota='';
+  if(gModo==='gastos'){
+    const Y=new Date().getFullYear(),c=Array(12).fill(0),p=Array(12).fill(0);
+    for(const x of despesas){if(x.tipo==='Receita')continue;const [y,m]=String(x.data).split('-').map(Number);if(y===Y)c[m-1]+= +x.valor;else if(y===Y-1)p[m-1]+= +x.valor}
+    $('#gTit').textContent=`Gastos de ${Y} comparados com ${Y-1}`;
+    $('#gLeg').innerHTML=`<span><i style="background:var(--lima)"></i>${Y}</span><span><i style="background:var(--escuro)"></i>${Y-1}</span>`;
+    const mx=nice(Math.max(...c,...p)/4)*4;
+    html=grid(mx,v=>curto(v))+'<div class="cols">'+MC.map((m,i)=>{const a=c[i]/mx*100,b=p[i]/mx*100;return `<div class="col" tabindex="0" style="--h:${Math.max(a,b)}%" aria-label="${m}: ${Y} ${fR(c[i])}, ${Y-1} ${fR(p[i])}"><i class="b sob" style="height:${a}%;background:var(--lima);z-index:${a>=b?1:2}"></i><i class="b sob" style="height:${b}%;background:var(--escuro);z-index:${b>a?1:2}"></i><span class="vl">${Y}: ${fR(c[i])} · ${Y-1}: ${fR(p[i])}</span><span class="lb"><span class="l3">${m}</span><span class="l1">${m[0]}</span></span></div>`}).join('')+'</div>';
+    nota=p.every(v=>!v)?`Não há gastos lançados em ${Y-1}, por isso só aparecem as barras de ${Y}.`:'';
+  }else{
+    const g=grupo(a=>a.lote).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR')),mn=Math.max(1,...g.map(([,s])=>s.n))*1.18,mp=Math.max(1,...g.map(([,s])=>s.peso))*1.18;
+    $('#gTit').textContent='Animais ativos e peso total em cada lote';
+    $('#gLeg').innerHTML=`<span><i style="background:var(--escuro)"></i>Animais</span><span><i style="background:var(--lima)"></i>Peso total</span>`;
+    html=grid(1)+'<div class="cols">'+g.map(([k,s])=>`<div class="col fix" tabindex="0" style="--h:${Math.max(s.n/mn,s.peso/mp)*100}%" aria-label="${esc(k)}: ${s.n} animais, ${fN(s.peso)} kg"><i class="b" style="height:${s.n/mn*100}%;background:var(--escuro)"></i><i class="b" style="height:${s.peso/mp*100}%;background:var(--lima)"></i><span class="vl">${s.n} · ${fN(s.peso/1000,1)} t</span><span class="lb">${esc(k||'(sem lote)')}</span></div>`).join('')+'</div>';
+    nota='As duas barras usam escalas diferentes: a escura mostra a quantidade de animais e a clara, o peso total do lote.';
+  }
+  $('#gCh').innerHTML=html;$('#gNota').textContent=nota;
+}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;gModo=b.dataset.g;for(const x of document.querySelectorAll('.seg button'))x.classList.toggle('on',x===b);renderGraf()});
+function renderPl(){
+  const lotes=uniq(ativos().map(a=>a.lote)),sel=$('#plLote'),v=sel.value;
+  sel.innerHTML=opts(lotes);sel.value=lotes.includes(v)?v:(lotes[0]||'');
+  const u=ultimaPes();$('#plUlt').textContent=u?`A última pesagem do rebanho foi em ${fD(u)}.`:'Nenhuma pesagem registrada ainda.';
+  const L=ativos().filter(a=>a.lote===sel.value);let ul='';for(const a of L)if(a._.ult>ul)ul=a._.ult;
+  const rec=ul?L.filter(a=>a._.ult===ul).length:0;
+  $('#plN').textContent=L.length;$('#plNt').textContent='animais ativos neste lote';
+  $('#plBar').style.width=(L.length?rec/L.length*100:0)+'%';
+  $('#plA').textContent=ul?`${rec} pesados em ${fD(ul)}`:'Nenhum animal pesado';$('#plB').textContent=ul?`${L.length-rec} não pesados nessa data`:'';
+}
+$('#plLote').addEventListener('change',renderPl);
+$('#plIr').addEventListener('click',()=>{const l=$('#plLote').value;location.hash='pesagem';$('#pLote').value=l;$('#pQ').value='';renderPesagem(true)});
+
+/* ---------- busca e menu ---------- */
+const bRes=$('#buscaRes');
+function buscar(){const q=$('#busca').value.trim().toLowerCase();if(!q){bRes.classList.remove('on');return}
+  const L=animais.filter(a=>a.brinco.toLowerCase().includes(q)).sort((x,y)=>(y.brinco.toLowerCase().startsWith(q)-x.brinco.toLowerCase().startsWith(q))||x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true})).slice(0,8);
+  bRes.innerHTML=L.length?L.map(a=>`<button type="button" data-id="${esc(a.id)}"><b>${esc(a.brinco)}</b><span class="mute">${esc(a.lote)} · ${esc(a.status)}</span></button>`).join(''):'<div class="mute" style="padding:10px 12px">Nenhum animal com esse brinco</div>';bRes.classList.add('on')}
+$('#busca').addEventListener('input',buscar);
+$('#busca').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=bRes.querySelector('[data-id]');if(b)b.click()}if(e.key==='Escape')bRes.classList.remove('on')});
+bRes.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const a=animais.find(x=>x.id===b.dataset.id);$('#busca').value='';bRes.classList.remove('on');if(a)abrir(a)});
+document.addEventListener('click',e=>{if(!e.target.closest('.busca'))bRes.classList.remove('on')});
+function fechaMenu(){$('#side').classList.remove('on');$('#fundo').classList.remove('on')}
+$('#menuBtn').addEventListener('click',()=>{$('#side').classList.add('on');$('#fundo').classList.add('on')});
+$('#fundo').addEventListener('click',fechaMenu);
+
+/* ---------- abas e render ---------- */
+const TABS=['painel','rebanho','pesagem','reproducao','despesas','resumo','acessos'];
+function rota(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'painel';if((tab==='despesas'&&!podeDesp())||(tab==='acessos'&&nivelAtual!=='admin'))tab='painel';fechaMenu();for(const t of TABS)$('#v-'+t).classList.toggle('on',t===tab);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.t===tab);renderTab(true)}
+function renderTab(force){({acessos:renderAcessos,painel:renderPainel,rebanho:renderRebanho,pesagem:()=>renderPesagem(force),reproducao:renderRepro,despesas:renderDesp,resumo:renderResumo})[tab]()}
+function renderAll(){renderHead();renderTab(false);if(cur&&$('#ov').classList.contains('on'))renderFicha()}
+window.addEventListener('hashchange',rota);
+$('#fSt').innerHTML=opts(ST,'Todas as situações');$('#fSt').value='Ativo';
+$('#fa').status.innerHTML=opts(ST);
+dReset();rReset();
+
+/* ---------- exportar Excel ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+$('#xls').addEventListener('click',async()=>{
+  const b=$('#xls');b.disabled=true;b.textContent='Gerando…';
+  try{
+    await loadXLSX();const X=window.XLSX,wb=X.utils.book_new(),add=(n,rows)=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),n);
+    const A=ativos(),s=stats(A),ord=animais.slice().sort((x,y)=>x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true}));
+    add('Resumo',[['RELATÓRIO BOV CONTROL',''],['Gerado em',new Date().toLocaleString('pt-BR')],['Fazenda',fazenda],['Animais ativos',s.n],['Peso atual total (kg)',s.peso],['Peso médio atual (kg)',s.medio],['GMD médio (kg/dia)',s.gmd??0],['Total de pesagens',animais.reduce((t,a)=>t+a._.n,0)],['Total de gastos (R$)',despesas.filter(d=>d.tipo!=='Receita').reduce((t,d)=>t+ +d.valor,0)]]);
+    add('Animais',[['Brinco','Status','Categoria','Sexo','Raça','Nº da mãe','Nome/nº do pai','Data de nascimento','Data de entrada','Fazenda','Lote','Peso de entrada (kg)','Peso atual (kg)','Ganho (kg)','GMD (kg/dia)','Última pesagem','Valor de compra (R$)','Origem/Dono','Observações','Data de venda','Valor de venda (R$)'],...ord.map(a=>[a.brinco,a.status,a.categoria,a.sexo,a.raca,a.mae,a.pai,a.nascimento,a.entrada,a.fazenda||fazenda,a.lote,a.pesoEntrada,a._.peso,a._.ganho,a._.gmd??0,a._.ult,a.valorCompra,a.origem,a.obs,a.dataVenda,a.valorVenda])]);
+    const P=[['Brinco','Data da pesagem','Peso (kg)','Ganho desde a pesagem anterior (kg)','GMD do intervalo (kg/dia)','Observação']];for(const a of ord)a._.ps.forEach((p,i)=>{const pr=a._.ps[i-1],d=pr?dias(pr.data,p.data):0;P.push([a.brinco,p.data,+p.peso,pr?p.peso-pr.peso:'',pr&&d?(p.peso-pr.peso)/d:'',p.obs])});add('Pesagens',P);
+    const M=[['Brinco','Data','Fazenda anterior','Lote anterior','Nova fazenda','Novo lote','Observação']];for(const a of ord)for(const m of (byM[a.id]||[]).slice().sort((x,y)=>x.data.localeCompare(y.data)))M.push([a.brinco,m.data,m.fazDe||fazenda,m.de,m.fazPara||fazenda,m.para,m.obs]);add('Movimentações',M);
+    add('Despesas',[['Data','Tipo','Valor','Fazenda','Lote','Brinco','Observação'],...despesas.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(d=>[d.data,d.tipo,+d.valor,d.fazenda||fazenda,d.lote,d.brinco,d.obs])]);
+    add('Reprodução',[['Brinco','Tipo','Data','Resultado','Data do diagnóstico','Touro','Sêmen','Doadora','Previsão de parto','Observação'],...rRows().sort((a,b)=>a.data.localeCompare(b.data)).map(r=>[r.brinco,r.tipo,r.data,r.resultado,r.diag,r.touro,r.semen,r.doadora,r.previsao,r.obs])]);
+    const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+    const nome=`Relatorio-${(fazenda||'Fazenda').replace(/[^\wÀ-ÿ -]/g,'').replace(/ +/g,'-')}-${hoje()}.xlsx`,u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),ln=document.createElement('a');
+    ln.href=u;ln.download=nome;document.body.appendChild(ln);ln.click();ln.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Relatório exportado.');
+  }catch(e){msg('Não foi possível gerar o Excel.')}
+  finally{b.disabled=false;b.textContent='Exportar Excel'}
+});
+
+/* ---------- Supabase: dados ---------- */
+const NIV={admin:'Administrador',gerente:'Gerente',operador:'Operador',consulta:'Consulta'};
+const podeDesp=()=>['admin','gerente','consulta'].includes(nivelAtual);
+const DBCOLS={animais:['brinco','status','categoria','sexo','raca','mae','pai','nascimento','entrada','lote','pesoEntrada','valorCompra','origem','obs','dataVenda','valorVenda','fazenda'],
+  pesagens:['aid','fazenda','data','peso','obs'],movs:['aid','fazenda','data','de','para','fazDe','fazPara','obs'],
+  repro:['aid','fazenda','tipo','data','resultado','diag','touro','semen','doadora','previsao','obs'],
+  despesas:['fazenda','data','tipo','valor','lote','brinco','obs']};
+const REN={pesoEntrada:'peso_entrada',valorCompra:'valor_compra',dataVenda:'data_venda',valorVenda:'valor_venda',aid:'animal',de:'lote_de',para:'lote_para',fazDe:'faz_de',fazPara:'faz_para'};
+const INV=Object.fromEntries(Object.entries(REN).map(([a,b])=>[b,a]));
+const NUMF=['peso','valor','pesoEntrada','valorCompra','valorVenda'];
+function toDb(t,o,upd){const r={};for(const k of DBCOLS[t]){if(!(k in o))continue;let v=o[k];if(v===''||v===undefined)v=null;r[REN[k]||k]=v}
+  if(upd&&['animais','repro','despesas'].includes(t))r.atualizado_em=new Date().toISOString();return r}
+function fromDb(t,r){const o={id:r.id};for(const [k,v] of Object.entries(r)){if(k==='id')continue;const n=INV[k]||k;o[n]=v==null?'':(NUMF.includes(n)?Number(v):v)}
+  o.criado=r.criado_em?Date.parse(r.criado_em):0;
+  if(t!=='animais'&&t!=='despesas'){const a=animais.find(x=>x.id===o.aid);o.brinco=a?a.brinco:''}return o}
+const ARR={animais:[()=>animais,v=>{animais=v}],pesagens:[()=>PES,v=>{PES=v}],movs:[()=>MOV,v=>{MOV=v}],repro:[()=>REP,v=>{REP=v}],despesas:[()=>despesas,v=>{despesas=v}]};
+let rafP=0;function agenda(){if(rafP)return;rafP=requestAnimationFrame(()=>{rafP=0;recalc();renderAll()})}
+function aplica(t,ev,row){if(!ARR[t]||!row)return;if(row.fazenda&&row.fazenda!==fazId)return;
+  const [g,st]=ARR[t];let L=g().slice();const id=row.id;
+  if(ev==='DELETE'){if(!L.some(x=>x.id===id))return;L=L.filter(x=>x.id!==id);if(t==='animais'){PES=PES.filter(x=>x.aid!==id);MOV=MOV.filter(x=>x.aid!==id);REP=REP.filter(x=>x.aid!==id)}}
+  else{const o=fromDb(t,row),i=L.findIndex(x=>x.id===id);if(i>=0)L[i]=o;else L.push(o)}
+  st(L);agenda()}
+async function apiIns(t,o){const {data,error}=await db.from(t).insert(toDb(t,o)).select().single();if(error)throw error;aplica(t,'INSERT',data);return fromDb(t,data)}
+async function apiUpd(t,id,o){const {data,error}=await db.from(t).update(toDb(t,o,true)).eq('id',id).select().maybeSingle();if(error)throw error;if(!data)throw {code:'42501'};aplica(t,'UPDATE',data);return fromDb(t,data)}
+async function apiDel(t,id){const {data,error}=await db.from(t).delete().eq('id',id).select('id');if(error)throw error;if(!data||!data.length)throw {code:'42501'};aplica(t,'DELETE',{id})}
+async function apiMover(aid,para,obs){const {data,error}=await db.rpc('mover_lote',{p_animal:aid,p_para:para,p_obs:obs});if(error)throw error;
+  const L=animais.slice(),i=L.findIndex(x=>x.id===aid);if(i>=0){L[i]={...L[i],lote:para};animais=L}if(data)aplica('movs','INSERT',data);agenda()}
+async function busca(t){let out=[],de=0;for(;;){const {data,error}=await db.from(t).select('*').eq('fazenda',fazId).order('id').range(de,de+999);if(error)throw error;out=out.concat(data.map(r=>fromDb(t,r)));if(data.length<1000)break;de+=1000}return out}
+let canal=null;
+function assina(){if(canal)db.removeChannel(canal);canal=db.channel('faz-'+fazId);
+  for(const t of Object.keys(ARR)){if(t==='despesas'&&!podeDesp())continue;
+    canal.on('postgres_changes',{event:'INSERT',schema:'public',table:t,filter:'fazenda=eq.'+fazId},p=>aplica(t,'INSERT',p.new));
+    canal.on('postgres_changes',{event:'UPDATE',schema:'public',table:t,filter:'fazenda=eq.'+fazId},p=>aplica(t,'UPDATE',p.new));
+    canal.on('postgres_changes',{event:'DELETE',schema:'public',table:t},p=>aplica(t,'DELETE',p.old))}
+  canal.on('postgres_changes',{event:'*',schema:'public',table:'acessos'},()=>{verificaNivel()});
+  canal.subscribe(st=>{if(st==='SUBSCRIBED')sync('ok','Sincronizado em tempo real');else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')sync('wait','Reconectando…')})}
+
+/* ---------- login ---------- */
+let modo='entrar';
+const fA=$('#fAuth');
+document.querySelector('.abas2').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;modo=b.dataset.m;
+  for(const x of document.querySelectorAll('.abas2 button'))x.classList.toggle('on',x===b);
+  $('#lNome').hidden=$('#lSenha2').hidden=modo!=='criar';$('#bAuth').textContent=modo==='criar'?'Criar conta':'Entrar';
+  fA.senha.autocomplete=modo==='criar'?'new-password':'current-password';$('#authMsg').textContent=''});
+const trad=m=>/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/already registered|already been registered/i.test(m)?'Este e-mail já tem cadastro. Use "Entrar".':/at least 6|Password should/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/not confirmed/i.test(m)?'Este e-mail ainda não foi confirmado.':/valid email|invalid format/i.test(m)?'E-mail inválido.':/rate limit/i.test(m)?'Muitas tentativas. Aguarde alguns minutos.':m;
+fA.addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const em=fA.email.value.trim(),pw=fA.senha.value,b=$('#bAuth');$('#authMsg').textContent='';
+  if(modo==='criar'){if(pw!==fA.senha2.value){$('#authMsg').textContent='As duas senhas não são iguais.';return}
+    if(!fA.nome.value.trim()){$('#authMsg').textContent='Informe o seu nome.';return}}
+  b.disabled=true;
+  try{if(modo==='criar'){const {data,error}=await db.auth.signUp({email:em,password:pw,options:{data:{nome:fA.nome.value.trim()}}});if(error)throw error;
+      if(!data.session){$('#authMsg').textContent='Conta criada. Agora entre com o seu e-mail e senha.';document.querySelector('.abas2 [data-m=entrar]').click();b.disabled=false;return}
+      await entrou(data.user)}
+    else{const {data,error}=await db.auth.signInWithPassword({email:em,password:pw});if(error)throw error;await entrou(data.user)}}
+  catch(er){$('#authMsg').textContent=trad(String(er.message||er))}
+  b.disabled=false});
+async function sair(){try{await db.auth.signOut()}catch(e){}try{localStorage.removeItem('bov_faz')}catch(e){}location.reload()}
+$('#bSair').addEventListener('click',sair);$('#bSair2').addEventListener('click',sair);
+
+async function entrou(user){$('#auth').classList.remove('on');sync('wait','Carregando…');
+  const {data:pf}=await db.from('perfis').select('*').eq('id',user.id).maybeSingle();
+  eu=pf||{id:user.id,email:user.email,nome:user.email,dono:false};
+  const nm=eu.nome||eu.email;$('#euN').textContent=nm;$('#euI').textContent=nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  await recarregaFazendas()}
+let esperaT=null,esperaC=null;
+async function recarregaFazendas(){
+  const {data:fz}=await db.from('fazendas').select('*').order('nome');fazendas=fz||[];
+  if(!fazendas.length){tiraLoad();$('#esperaEm').textContent=eu.email;$('#espera').classList.add('on');
+    if(!esperaC){esperaC=db.channel('espera-'+eu.id).on('postgres_changes',{event:'*',schema:'public',table:'acessos',filter:'usuario=eq.'+eu.id},()=>recarregaFazendas()).subscribe()}
+    clearTimeout(esperaT);esperaT=setTimeout(recarregaFazendas,30000);return}
+  clearTimeout(esperaT);if(esperaC){db.removeChannel(esperaC);esperaC=null}$('#espera').classList.remove('on');
+  let pref=null;try{pref=localStorage.getItem('bov_faz')}catch(e){}
+  const f=fazendas.find(x=>x.id===fazId)||fazendas.find(x=>x.id===pref)||fazendas[0];
+  $('#fazSel').innerHTML=fazendas.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('');
+  $('#lFaz').style.display=fazendas.length>1?'':'none';
+  await trocaFazenda(f.id)}
+$('#fazSel').addEventListener('change',e=>trocaFazenda(e.target.value));
+async function pegaNivel(id){if(eu.dono)return 'admin';const {data}=await db.from('acessos').select('nivel').eq('usuario',eu.id).eq('fazenda',id).maybeSingle();return data?data.nivel:null}
+async function verificaNivel(){if(!fazId)return;const n=await pegaNivel(fazId);if(n!==nivelAtual){if(!n){fazId=null;return recarregaFazendas()}nivelAtual=n;permissoes();rota()}if(nivelAtual==='admin')carregaAcessos()}
+async function trocaFazenda(id){
+  fazId=id;$('#fazSel').value=id;try{localStorage.setItem('bov_faz',id)}catch(e){}
+  const f=fazendas.find(x=>x.id===id);fazenda=f?f.nome:'';
+  nivelAtual=await pegaNivel(id);if(!nivelAtual){fazendas=fazendas.filter(x=>x.id!==id);fazId=null;return recarregaFazendas()}
+  permissoes();sync('wait','Carregando…');
+  animais=[];PES=[];MOV=[];REP=[];despesas=[];sel.clear();pend={};
+  try{animais=await busca('animais');[PES,MOV,REP]=await Promise.all(['pesagens','movs','repro'].map(busca));despesas=podeDesp()?await busca('despesas'):[]}
+  catch(e){sync('err','Erro ao carregar os dados');msg('Não foi possível carregar os dados: '+(e.message||e))}
+  recalc();renderHead();rota();tiraLoad();assina();ultCarga=Date.now();
+  if(nivelAtual==='admin')carregaAcessos()}
+function permissoes(){const n=nivelAtual,B=document.body.classList,ed=n==='admin'||n==='gerente';
+  B.toggle('pv-editar',ed);B.toggle('pv-lancar',['admin','gerente','operador'].includes(n));B.toggle('pv-desp',podeDesp());B.toggle('pv-admin',n==='admin');B.toggle('pv-dono',!!(eu&&eu.dono));
+  for(const el of $('#fa').elements)if(el.tagName!=='BUTTON')el.disabled=!ed;
+  if(!podeDesp()&&gModo==='gastos'){gModo='lotes';for(const x of document.querySelectorAll('.seg button'))x.classList.toggle('on',x.dataset.g==='lotes')}
+  $('#euF').textContent=(fazenda?fazenda+' · ':'')+(eu&&eu.dono?'Dono do sistema':NIV[n]||'')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&fazId&&Date.now()-ultCarga>5*60000)trocaFazenda(fazId)});
+
+/* ---------- acessos ---------- */
+async function carregaAcessos(){if(nivelAtual!=='admin')return;
+  const [a,b,c]=await Promise.all([db.from('perfis').select('*').order('criado_em'),db.from('acessos').select('*'),db.from('config').select('*').eq('chave','max_usuarios').maybeSingle()]);
+  perfis=a.data||[];acessosAll=b.data||[];maxU=c.data?Number(c.data.valor):8;if(tab==='acessos')renderAcessos()}
+function renderAcessos(){if(nivelAtual!=='admin'){$('#acTab').innerHTML='';return}
+  const naFaz=acessosAll.filter(x=>x.fazenda===fazId),com=new Set(acessosAll.map(x=>x.usuario));for(const p of perfis)if(p.dono)com.add(p.id);
+  const pend=perfis.filter(p=>!p.dono&&!acessosAll.some(x=>x.usuario===p.id));
+  $('#acKpi').innerHTML=`<div class="hl"><b>${eu.dono?com.size+' de '+maxU:naFaz.length}</b><span>${eu.dono?'pessoas com acesso no sistema':'pessoas com acesso nesta fazenda'}</span></div><div><b>${pend.length}</b><span>cadastros aguardando liberação</span></div><div><b>${esc(fazenda)}</b><span>fazenda selecionada</span></div>`;
+  $('#acTit').textContent='Pessoas — '+fazenda;
+  const ord=perfis.slice().sort((x,y)=>(pend.includes(y)-pend.includes(x))||String(x.nome).localeCompare(String(y.nome),'pt-BR'));
+  $('#acTab').innerHTML=ord.length?`<table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Nível nesta fazenda</th><th>Cadastro</th></tr></thead><tbody>${ord.map(p=>{const ac=naFaz.find(x=>x.usuario===p.id),outras=acessosAll.filter(x=>x.usuario===p.id&&x.fazenda!==fazId).map(x=>{const f=fazendas.find(z=>z.id===x.fazenda);return f?f.nome:''}).filter(Boolean);
+    const st=p.dono?'<span class="tag Gestante">Dono do sistema</span>':pend.includes(p)?'<span class="tag Pendente">Pendente</span>':ac?'<span class="tag">Com acesso</span>':'<span class="tag">Sem acesso aqui</span>';
+    const sel=p.dono?'<span class="mute">Acesso total</span>':`<select data-u="${esc(p.id)}" ${p.id===eu.id?'disabled title="Você não pode mudar o próprio nível"':''} aria-label="Nível de ${esc(p.nome)}"><option value="">Sem acesso</option>${Object.entries(NIV).map(([k,v])=>`<option value="${k}" ${ac&&ac.nivel===k?'selected':''}>${v}</option>`).join('')}</select>`;
+    return `<tr><td><b>${esc(p.nome)}</b>${outras.length?`<br><small class="mute">Também em: ${esc(outras.join(', '))}</small>`:''}</td><td>${esc(p.email)}</td><td>${st}</td><td>${sel}</td><td>${fD(String(p.criado_em||'').slice(0,10))}</td></tr>`}).join('')}</tbody></table>`:'<p class="mute">Ninguém cadastrado ainda.</p>';
+  $('#fzLista').innerHTML=fazendas.map(f=>`<div class="tag" style="margin:0 6px 6px 0;font-size:13px">${esc(f.nome)}</div>`).join('')}
+$('#acTab').addEventListener('change',async e=>{const s2=e.target.closest('select[data-u]');if(!s2)return;const u=s2.dataset.u,v=s2.value;s2.disabled=true;
+  try{await grava('Acesso',async()=>{if(!v){const {error}=await db.from('acessos').delete().eq('usuario',u).eq('fazenda',fazId);if(error)throw error}
+      else{const {error}=await db.from('acessos').upsert({usuario:u,fazenda:fazId,nivel:v},{onConflict:'usuario,fazenda'});if(error)throw error}});
+    msg(v?'Acesso atualizado: '+NIV[v]+'.':'Acesso removido.')}catch(er){falha(er,'Não foi possível alterar o acesso.')}
+  s2.disabled=false;carregaAcessos()});
+$('#fzForm').addEventListener('submit',async e=>{e.preventDefault();const nome=e.target.nome.value.trim();if(!nome)return;
+  try{await grava('Fazenda '+nome,async()=>{const {error}=await db.from('fazendas').insert({nome});if(error)throw error});e.target.reset();msg('Fazenda '+nome+' criada.');await recarregaFazendas()}
+  catch(er){falha(er,'Não foi possível criar a fazenda.')}});
+
+/* ---------- início ---------- */
+(async()=>{
+  const C=window.BOV_CONFIG||{};
+  if(!C.url||!C.anonKey||!window.supabase){tiraLoad();$('#auth').classList.add('on');$('#authMsg').textContent='O app ainda não foi ligado ao banco de dados (config.js sem os dados do Supabase).';return}
+  db=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&eu)location.reload()});
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){tiraLoad();$('#auth').classList.add('on');return}
+  try{await entrou(session.user)}catch(e){tiraLoad();$('#auth').classList.add('on');$('#authMsg').textContent='Não foi possível entrar: '+(e.message||e)}
+})();
+}
+</script>
 </body>
 </html>
