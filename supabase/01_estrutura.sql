@@ -62,7 +62,7 @@ create table if not exists public.movs (
   id uuid primary key default gen_random_uuid(),
   fazenda uuid not null references public.fazendas(id) on delete cascade,
   animal text not null references public.animais(id) on delete cascade,
-  data date not null,
+  data date,
   lote_de text, lote_para text, faz_de text, faz_para text, obs text,
   criado_em timestamptz not null default now(),
   criado_por uuid default auth.uid()
