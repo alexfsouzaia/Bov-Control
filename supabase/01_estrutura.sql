@@ -273,3 +273,16 @@ begin
     end;
   end loop;
 end $$;
+
+-- ---------- Funções fechadas para quem não fez login ----------
+revoke execute on function public.mover_lote(text,text,text) from public, anon;
+revoke execute on function public.novo_perfil() from public, anon, authenticated;
+revoke execute on function public.limite_pessoas() from public, anon, authenticated;
+revoke execute on function public.e_dono() from public, anon;
+revoke execute on function public.nivel(uuid) from public, anon;
+revoke execute on function public.e_admin_alguma() from public, anon;
+revoke execute on function public.pode_ler(uuid) from public, anon;
+revoke execute on function public.pode_lancar(uuid) from public, anon;
+revoke execute on function public.pode_editar(uuid) from public, anon;
+revoke execute on function public.pode_ver_despesas(uuid) from public, anon;
+grant execute on function public.e_dono(), public.nivel(uuid), public.e_admin_alguma(), public.pode_ler(uuid), public.pode_lancar(uuid), public.pode_editar(uuid), public.pode_ver_despesas(uuid) to authenticated;
