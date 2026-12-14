@@ -299,3 +299,25 @@ begin
 end $$;
 revoke execute on function public.remover_pessoa(uuid) from public, anon;
 grant execute on function public.remover_pessoa(uuid) to authenticated;
+
+-- ---------- Editar nome e e-mail (só o dono) ----------
+create or replace function public.editar_pessoa(p_id uuid, p_nome text, p_email text) returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare v_email text := lower(trim(p_email)); v_nome text := trim(p_nome);
+begin
+  if not public.e_dono() then raise exception 'Só o dono do sistema pode editar cadastros'; end if;
+  if coalesce(v_nome,'') = '' then raise exception 'Informe o nome'; end if;
+  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'E-mail inválido'; end if;
+  if not exists (select 1 from auth.users where id = p_id) then raise exception 'Pessoa não encontrada'; end if;
+  if exists (select 1 from auth.users where lower(email) = v_email and id <> p_id) then
+    raise exception 'Já existe outra pessoa cadastrada com este e-mail';
+  end if;
+  update auth.users set email = v_email,
+    raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb) || jsonb_build_object('nome', v_nome), updated_at = now()
+  where id = p_id;
+  update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email), updated_at = now()
+  where user_id = p_id and provider = 'email';
+  update public.perfis set nome = v_nome, email = v_email where id = p_id;
+end $$;
+revoke execute on function public.editar_pessoa(uuid,text,text) from public, anon;
+grant execute on function public.editar_pessoa(uuid,text,text) to authenticated;

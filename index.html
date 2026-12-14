@@ -937,19 +937,36 @@ function renderAcessos(){if(nivelAtual!=='admin'){$('#acTab').innerHTML='';retur
   $('#acTab').innerHTML=ord.length?`<table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Nível nesta fazenda</th><th>Cadastro</th>${eu.dono?'<th></th>':''}</tr></thead><tbody>${ord.map(p=>{const ac=naFaz.find(x=>x.usuario===p.id),outras=acessosAll.filter(x=>x.usuario===p.id&&x.fazenda!==fazId).map(x=>{const f=fazendas.find(z=>z.id===x.fazenda);return f?f.nome:''}).filter(Boolean);
     const st=p.dono?'<span class="tag Gestante">Dono do sistema</span>':pend.includes(p)?'<span class="tag Pendente">Pendente</span>':ac?'<span class="tag">Com acesso</span>':'<span class="tag">Sem acesso aqui</span>';
     const sel=p.dono?'<span class="mute">Acesso total</span>':`<select data-u="${esc(p.id)}" ${p.id===eu.id?'disabled title="Você não pode mudar o próprio nível"':''} aria-label="Nível de ${esc(p.nome)}"><option value="">Sem acesso</option>${Object.entries(NIV).map(([k,v])=>`<option value="${k}" ${ac&&ac.nivel===k?'selected':''}>${v}</option>`).join('')}</select>`;
-    return `<tr><td><b>${esc(p.nome)}</b>${outras.length?`<br><small class="mute">Também em: ${esc(outras.join(', '))}</small>`:''}</td><td>${esc(p.email)}</td><td>${st}</td><td>${sel}</td><td>${fD(String(p.criado_em||'').slice(0,10))}</td>${eu.dono?`<td>${p.dono||p.id===eu.id?'':`<button type="button" class="apagaP" data-del="${esc(p.id)}" data-nome="${esc(p.nome||p.email)}" style="color:var(--erro);min-height:auto;padding:6px 10px;font-size:13px">Apagar cadastro</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`:'<p class="mute">Ninguém cadastrado ainda.</p>';
+    return `<tr data-p="${esc(p.id)}"><td><b>${esc(p.nome)}</b>${outras.length?`<br><small class="mute">Também em: ${esc(outras.join(', '))}</small>`:''}</td><td>${esc(p.email)}</td><td>${st}</td><td>${sel}</td><td>${fD(String(p.criado_em||'').slice(0,10))}</td>${eu.dono?`<td style="white-space:nowrap"><button type="button" data-ed="${esc(p.id)}" style="min-height:auto;padding:6px 10px;font-size:13px;margin-right:6px">Editar</button>${p.dono||p.id===eu.id?'':`<button type="button" class="apagaP" data-del="${esc(p.id)}" data-nome="${esc(p.nome||p.email)}" style="color:var(--erro);min-height:auto;padding:6px 10px;font-size:13px">Apagar cadastro</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`:'<p class="mute">Ninguém cadastrado ainda.</p>';
   $('#fzLista').innerHTML=fazendas.map(f=>`<div class="tag" style="margin:0 6px 6px 0;font-size:13px">${esc(f.nome)}</div>`).join('')}
 $('#acTab').addEventListener('change',async e=>{const s2=e.target.closest('select[data-u]');if(!s2)return;const u=s2.dataset.u,v=s2.value;s2.disabled=true;
   try{await grava('Acesso',async()=>{if(!v){const {error}=await db.from('acessos').delete().eq('usuario',u).eq('fazenda',fazId);if(error)throw error}
       else{const {error}=await db.from('acessos').upsert({usuario:u,fazenda:fazId,nivel:v},{onConflict:'usuario,fazenda'});if(error)throw error}});
     msg(v?'Acesso atualizado: '+NIV[v]+'.':'Acesso removido.')}catch(er){falha(er,'Não foi possível alterar o acesso.')}
   s2.disabled=false;carregaAcessos()});
-$('#acTab').addEventListener('click',async e=>{const b=e.target.closest('button[data-del]');if(!b||!eu.dono)return;
+$('#acTab').addEventListener('click',async e=>{
+  const ed=e.target.closest('button[data-ed]');
+  if(ed&&eu.dono){const p=perfis.find(x=>x.id===ed.dataset.ed);if(!p)return;const tr=ed.closest('tr');
+    tr.innerHTML=`<td colspan="6"><form class="rform edP" data-id="${esc(p.id)}" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;align-items:end">
+      <label>Nome<input name="nome" required maxlength="80" value="${esc(p.nome||'')}"></label>
+      <label>E-mail (login)<input name="email" type="email" required value="${esc(p.email||'')}"></label>
+      <button class="pri" type="submit">Salvar</button><button type="button" data-cancela="1">Cancelar</button>
+      <p class="mute full" style="margin:0;font-size:12px;grid-column:1/-1">Se mudar o e-mail, a pessoa passa a entrar com o e-mail novo, com a mesma senha. O e-mail antigo deixa de funcionar.</p>
+      <span class="erro full" style="grid-column:1/-1"></span></form></td>`;tr.querySelector('input').focus();return}
+  if(e.target.closest('button[data-cancela]')){renderAcessos();return}
+  const b=e.target.closest('button[data-del]');if(!b||!eu.dono)return;
   if(!b.classList.contains('armado')){armar(b,'Toque de novo para apagar');return}
   const id=b.dataset.del,nome=b.dataset.nome;b.disabled=true;
   try{await grava('Cadastro de '+nome,async()=>{const {error}=await db.rpc('remover_pessoa',{p_id:id});if(error)throw error});msg('Cadastro de '+nome+' apagado.')}
   catch(er){b.disabled=false;falha(er,'Não foi possível apagar o cadastro.')}
   carregaAcessos()});
+$('#acTab').addEventListener('submit',async e=>{const f=e.target.closest('form.edP');if(!f)return;e.preventDefault();if(!eu.dono)return;
+  const id=f.dataset.id,nome=f.nome.value.trim(),email=f.email.value.trim().toLowerCase(),bt=f.querySelector('button[type=submit]'),er=f.querySelector('.erro');
+  er.textContent='';bt.disabled=true;
+  try{await grava('Cadastro de '+nome,async()=>{const {error}=await db.rpc('editar_pessoa',{p_id:id,p_nome:nome,p_email:email});if(error)throw error});
+    if(id===eu.id){eu.nome=nome;eu.email=email;$('#euN').textContent=nome}
+    msg('Cadastro de '+nome+' atualizado.');await carregaAcessos();renderAcessos()}
+  catch(x){bt.disabled=false;er.textContent=String(x.message||x)}});
 $('#fzForm').addEventListener('submit',async e=>{e.preventDefault();const nome=e.target.nome.value.trim();if(!nome)return;
   try{await grava('Fazenda '+nome,async()=>{const {error}=await db.from('fazendas').insert({nome});if(error)throw error});e.target.reset();msg('Fazenda '+nome+' criada.');await recarregaFazendas()}
   catch(er){falha(er,'Não foi possível criar a fazenda.')}});
