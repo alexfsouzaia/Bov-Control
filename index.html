@@ -12,8 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--page:light-dark(#eef1ec,#06140e);--panel:light-dark(#ffffff,#0d2219);--bg:var(--panel);--ink:light-dark(#10291c,#eef4ee);--mute:light-dark(#6b7c71,#9db5a6);--line:light-dark(#e3e9e3,#1b3a2b);--card:light-dark(#f3f6f1,#11291f);--side:#0b3a24;--side2:#072a1a;--lima:#c3df5c;--escuro:light-dark(#1d4a30,#3f7d52);--folha:#478933;--feno:#fcb12a;--bom:light-dark(#2f7a2b,#a9d65a);--erro:light-dark(#c0392b,#ff8a80)}
+:root{color-scheme:dark;--page:light-dark(#f4f0e8,#06140e);--panel:light-dark(#fffdf9,#0d2219);--bg:var(--panel);--ink:light-dark(#142a1e,#eef1ea);--mute:light-dark(#6e6f66,#a3b3a8);--line:light-dark(#e7dfd1,#1b3a2b);--card:light-dark(#f5efe4,#11291f);--side:#0b3a24;--side2:#072a1a;--ac:light-dark(#b0602c,#e6a067);--ac-ink:light-dark(#fff,#2a1405);--ac-ink2:light-dark(#fbe9dc,#4a2a12);--ac-soft:light-dark(#f6e3d3,rgba(230,160,103,.14));--escuro:light-dark(#2f5a45,#5d8a73);--folha:light-dark(#1f5a3d,#7fb59a);--feno:#fcb12a;--bom:light-dark(#0e7468,#5fd0bd);--erro:light-dark(#b42318,#ff7b72);--ok-bg:light-dark(#d9f0eb,rgba(95,208,189,.16));--ok-tx:light-dark(#0b4f47,#8fe3d4);--av-bg:light-dark(#fdf0d2,rgba(252,177,42,.16));--av-tx:light-dark(#6b4a07,#ffd27a);--er-bg:light-dark(#f8dcd8,rgba(255,123,114,.16));--er-tx:light-dark(#6e1f19,#ffb3ad)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{transition:background-color .2s}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.15;margin:0;font-weight:600}h3{font-size:18px;margin:0 0 12px}
@@ -21,9 +22,9 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:500}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--feno);outline-offset:2px}
-input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
+input,select,textarea{color:var(--ink);width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
 input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--folha)}
-.pri{background:var(--feno);border-color:var(--feno);color:#1d1404;font-weight:600}
+.pri{background:var(--ac);border-color:var(--ac);color:light-dark(#fff,var(--ac-ink));font-weight:600}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
 .full{grid-column:1/-1}
 table{width:100%;border-collapse:collapse}
@@ -40,6 +41,7 @@ pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}#tbA td:first-child{padding-inline-start:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('bov-tema')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -54,13 +56,13 @@ pre,.scroll{overflow-x:auto}
 .marca{display:flex;align-items:center;gap:12px;padding:0 6px}.marca img{width:72px;height:72px;border-radius:18px;flex:none}
 .marca b{display:block;font-size:19px;font-weight:700;color:#fff;line-height:1.1}.marca small{font-size:12px;opacity:.7}
 nav{display:grid;gap:4px}
-nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:#c7d6cc;text-decoration:none;font-weight:500;min-height:44px}
+nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:#d8d1c1;text-decoration:none;font-weight:500;min-height:44px}
 nav a svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a:hover{background:rgba(255,255,255,.06);color:#fff}
-nav a.on{background:rgba(195,223,92,.14);color:var(--lima)}
-.addc{margin-top:auto;background:var(--lima);color:#16341f;border-radius:20px;padding:18px;display:grid;gap:10px}
+nav a.on{background:rgba(230,160,103,.16);color:var(--ac)}
+.addc{margin-top:auto;background:var(--ac);color:var(--ac-ink);border-radius:20px;padding:18px;display:grid;gap:10px}
 .addc b{font-size:15px;font-weight:600;line-height:1.3}
-.addc button{background:#0b3a24;color:#fff;border:0;width:100%}
+.addc button{background:var(--side);color:#fff;border:0;width:100%}
 .side .xls{background:transparent;color:#e7efe9;border-color:rgba(255,255,255,.25);width:100%}
 .topo{display:flex;align-items:center;gap:12px;padding:18px 28px 6px;position:sticky;top:0;z-index:6;background:var(--page)}
 .menu{display:none;padding:0 12px}
@@ -70,14 +72,17 @@ nav a.on{background:rgba(195,223,92,.14);color:var(--lima)}
 .res{position:absolute;top:50px;left:0;right:0;background:var(--panel);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:none;z-index:9}
 .res.on{display:block}.res button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;text-align:start;background:transparent;border-radius:10px}.res button:hover,.res button:focus{background:var(--card)}
 .dir{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tema{width:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%;background:var(--panel);border-color:var(--line);flex:none}
+.tema svg{width:20px;height:20px;stroke:var(--ac);fill:none;stroke-width:2;stroke-linecap:round}
+:root[data-theme=dark] .tema .lua,:root[data-theme=light] .tema .sol{display:none}
 .sync{font-size:12px;display:inline-flex;align-items:center;gap:7px;color:var(--mute);white-space:nowrap}
 .sync i{width:8px;height:8px;border-radius:50%;background:#aaa}
-.sync.off i{background:var(--feno)}.sync.off{color:light-dark(#9a6408,var(--feno))}.sync.ok i{background:#5cbf6a}.sync.wait i{background:var(--feno)}.sync.err i{background:var(--erro)}.sync.err{color:var(--erro)}
+.sync.off i{background:var(--feno)}.sync.off{color:light-dark(#9a6408,var(--feno))}.sync.ok i{background:var(--bom)}.sync.wait i{background:var(--feno)}.sync.err i{background:var(--erro)}.sync.err{color:var(--erro)}
 .salvo{flex:none;min-height:36px;border-radius:99px;font-size:12px;padding:0 14px;border:0;background:var(--panel);color:var(--mute);display:none}
 .salvo.ok,.salvo.wait,.salvo.err{display:inline-flex;align-items:center;gap:8px}
 .salvo::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
 .salvo.ok{color:var(--bom)}.salvo.wait{color:#b7791f}.salvo.err{color:#fff;background:var(--erro)}
-.eu{display:flex;align-items:center;gap:10px}.eu i{width:40px;height:40px;border-radius:50%;background:var(--lima);color:#16341f;display:grid;place-items:center;font-style:normal;font-weight:600}
+.eu{display:flex;align-items:center;gap:10px}.eu i{width:40px;height:40px;border-radius:50%;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-style:normal;font-weight:600}
 .eu b{display:block;font-size:14px;font-weight:600;line-height:1.2}.eu small{font-size:12px;color:var(--mute)}
 main{padding:14px 28px 48px}
 .titulo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
@@ -135,7 +140,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 <div class="app">
 <aside class="side" id="side">
   <div class="marca"><img src="logo.png" alt=""><div><b>Bov Control</b><small id="faz">Fazenda</small></div></div>
-  <label id="lFaz" style="color:#c7d6cc">Fazenda<select id="fazSel" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"></select></label>
+  <label id="lFaz" style="color:#d8d1c1">Fazenda<select id="fazSel" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"></select></label>
   <nav id="tabs">
     <a href="#painel" data-t="painel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Painel</a>
     <a href="#rebanho" data-t="rebanho"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rebanho</a>
@@ -157,38 +162,62 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
   <div class="topo">
     <button type="button" class="menu" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar animal pelo brinco…" aria-label="Buscar animal" autocomplete="off"><div class="res" id="buscaRes"></div></div>
-    <div class="dir"><span class="sync wait" id="sync"><i></i><span>Conectando…</span></span><button type="button" id="salvo" class="salvo" aria-live="polite"></button><div class="eu"><i id="euI">BC</i><div><b id="euN">Bov Control</b><small id="euF"></small></div></div></div>
+    <div class="dir"><button type="button" class="tema" id="tema" aria-label="Alternar modo claro e escuro" title="Modo claro / escuro"><svg class="sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><span class="sync wait" id="sync"><i></i><span>Conectando…</span></span><button type="button" id="salvo" class="salvo" aria-live="polite"></button><div class="eu"><i id="euI">BC</i><div><b id="euN">Bov Control</b><small id="euF"></small></div></div></div>
   </div>
 <main>
 
 <style>
-.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
-.pgrid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
-@media(max-width:1150px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pgrid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 .ct{font-size:13px;color:var(--mute);margin:0 0 10px}
-.hoje{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
-.hoje h2{font-size:30px;font-weight:700}.hoje .dt{color:var(--mute);font-size:13px}
-.anel{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--escuro) var(--p),var(--card) 0)}
-.anel div{width:88px;height:88px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;line-height:1.1}
-.anel b{font-size:24px;font-weight:700}.anel small{font-size:11px;color:var(--mute)}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.trio b{display:block;font-size:17px;font-weight:600}.trio span{font-size:11px;color:var(--mute);line-height:1.3;display:block}
-.gmdl{display:grid;gap:9px}
-.gr{display:grid;grid-template-columns:88px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
-.gr .tr{position:relative;height:14px;background:var(--card);border-radius:99px}
-.gr .tr i{position:absolute;top:0;bottom:0;border-radius:99px}
-.gr .tr:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--mute);opacity:.5}
-.k4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.k4 div{background:var(--card);border-radius:16px;padding:12px 14px}
-.k4 div:first-child{background:var(--lima);color:#16341f}.k4 div:first-child span{color:#2d4a26}
-.k4 b{display:block;font-size:24px;font-weight:700;line-height:1.2}.k4 span{font-size:12px;color:var(--mute)}
+.psub{color:var(--mute);font-size:14px;margin:-10px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.kp b{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis .kp:first-child{grid-column:1/-1}}
+.kp{background:var(--panel);border-radius:20px;padding:16px 18px;display:grid;gap:4px;align-content:start;border:1px solid var(--line);position:relative;overflow:hidden}
+.kp .rot{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:.02em;text-transform:uppercase}
+.kp b{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.kp b small{font-size:14px;font-weight:500;color:var(--mute);margin-left:4px}
+.kp .sub{font-size:12px;color:var(--mute);line-height:1.35}
+.kp.hero{background:linear-gradient(150deg,var(--side),var(--side2));color:#f3efe6;border-color:transparent}
+.kp.hero .rot,.kp.hero .sub,.kp.hero b small{color:#d9cdb8}.kp.hero b{color:var(--ac)}
+:root[data-theme=light] .kp.hero b{color:#f0b582}
+.kp .bar2{height:6px;border-radius:99px;background:var(--card);overflow:hidden;margin-top:6px}.kp .bar2 i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.kp .sx{display:flex;height:6px;border-radius:99px;overflow:hidden;margin-top:6px;background:rgba(255,255,255,.12)}.kp .sx i{display:block;height:100%}
+.pgrid2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+@media(max-width:1150px){.pgrid2{grid-template-columns:minmax(0,1fr)}}
+.cxh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.cxh h3{margin:0}.cxh a,.cxh button.lnk{font-size:13px;color:var(--ac);text-decoration:none;background:none;border:0;padding:0;min-height:auto}
+.dl{width:100%}.dl th{font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.dl tbody tr{cursor:pointer}.dl tbody tr:hover{background:var(--card)}
+.dl td{padding:12px 8px}.dl th{padding:8px}.dl td:first-child{white-space:nowrap}
+.dl td:first-child b{vertical-align:middle}
+.gbar{display:grid;grid-template-columns:56px auto;gap:8px;align-items:center}
+.gbar .tr{height:8px;background:var(--card);border-radius:99px;position:relative;overflow:hidden}.gbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.dias{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.dias i{width:8px;height:8px;border-radius:50%;flex:none}
+.d-ok{background:var(--bom)}.d-av{background:var(--feno)}.d-er{background:var(--erro)}
+.rk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--card);font-size:11px;font-weight:700;margin-right:8px;color:var(--mute)}
+.rk.top{background:var(--ac);color:var(--ac-ink)}
+@media(max-width:1500px){.dl .opc{display:none}}@media(max-width:1150px){.dl .opc{display:table-cell}}
+.lcards{display:none;gap:8px}
+.lc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:12px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+.lc b{display:block;font-size:15px;font-weight:700}.lc small{display:block;font-size:12px;color:var(--mute)}.lc .num b{font-size:17px}.lc .rk{margin:0}
+@media(max-width:700px){.dl{display:none}.lcards{display:grid}}
+.alertas{display:grid;gap:8px}
+.al{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+button.al:hover{outline:2px solid var(--ac)}
+.al .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:15px}
+.al .ic.er{background:var(--er-bg);color:var(--erro)}.al .ic.av{background:var(--av-bg);color:var(--av-tx)}.al .ic.ok{background:var(--ok-bg);color:var(--ok-tx)}.al .ic.in{background:var(--ac-soft);color:var(--ac)}
+.al b{display:block;font-size:14px;font-weight:600;line-height:1.3}.al small{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.al .seta{color:var(--mute);font-size:18px}
+.pgrid3{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px}
+@media(max-width:1150px){.pgrid3{grid-template-columns:minmax(0,1fr)}}
+.lado{display:grid;gap:18px;align-content:start}
+.piores{display:grid;gap:6px}
+.pr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card);border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+.pr:hover{outline:2px solid var(--ac)}.pr .br{font-size:15px}.pr small{display:block;font-size:11px;color:var(--mute)}
 .seg{display:inline-flex;background:var(--card);border-radius:99px;padding:4px;gap:2px}
 .seg button{border:0;background:transparent;border-radius:99px;min-height:36px;font-size:13px;padding:0 14px;color:var(--mute)}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:12px 0 4px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
-.ch{position:relative;height:300px;margin-top:10px;padding-left:52px}
+.ch{position:relative;height:340px;margin-top:10px;padding-left:52px}
 .ch .gl{position:absolute;left:52px;right:0;border-top:1px dashed var(--line);font-size:11px;color:var(--mute)}
 .ch .gl span{position:absolute;right:calc(100% + 8px);top:-9px;white-space:nowrap}
 .cols{position:absolute;left:52px;right:0;top:0;bottom:26px;display:flex;align-items:flex-end;gap:6px}
@@ -201,32 +230,37 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 .l1{display:none}@media(max-width:600px){.l3{display:none}.l1{display:inline}.ch{padding-left:40px}.ch .gl,.cols{left:40px}.cols{gap:3px}}
 .titulo{flex-wrap:wrap}
 .chnota{font-size:12px;color:var(--mute);margin-top:30px}
-.pl{background:linear-gradient(170deg,var(--side),var(--side2));color:#eef4ee;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
-.pl h3{color:#fff;font-size:22px;margin:0}.pl p{margin:0;color:#c7d6cc;font-size:14px}
+.pl{background:linear-gradient(170deg,var(--side),var(--side2));min-height:100%;color:#eef4ee;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.pl h3{color:#fff;font-size:22px;margin:0}.pl p{margin:0;color:#d8d1c1;font-size:14px}
 .pl select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}.pl select option{color:#000}
-.pbar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--lima);border-radius:99px}
-.prow{display:flex;justify-content:space-between;font-size:12px;color:#c7d6cc}
-.pl .big{font-size:34px;font-weight:700;color:var(--lima);line-height:1}
-.pl button{background:var(--lima);color:#16341f;border:0;font-weight:600;margin-top:auto}
+.pbar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.prow{display:flex;justify-content:space-between;font-size:12px;color:#d8d1c1}
+.pl .big{font-size:34px;font-weight:700;color:var(--ac);line-height:1}
+.pl button{background:var(--ac);color:var(--ac-ink);border:0;font-weight:600;margin-top:auto}
 </style>
 <section class="vw" id="v-painel">
   <div class="titulo"><h1>Painel</h1></div>
-  <div class="pgrid">
-    <div class="cx"><p class="ct">Resumo de hoje</p><div class="hoje"><div><h2 id="hDia"></h2><div class="dt" id="hData"></div><div class="dt" id="hUlt" style="margin-top:8px"></div></div><div class="anel" id="hAnel"><div><span><b id="hDias">—</b><br><small>dias sem<br>pesagem</small></span></div></div></div><div class="trio" id="hTrio"></div></div>
-    <div class="cx"><p class="ct">GMD por lote (kg/dia)</p><div class="gmdl" id="pGmd"></div></div>
-    <div class="cx"><p class="ct">Rebanho</p><div class="k4" id="pK4"></div></div>
-  </div>
-  <div class="titulo"><h1 style="font-size:22px">Resumo</h1><div class="seg" role="tablist"><button type="button" class="on so-desp" data-g="gastos">Gastos por mês</button><button type="button" data-g="lotes">Animais e peso por lote</button></div></div>
+  <p class="psub" id="pSub"></p>
+  <div class="kpis" id="pKpis"></div>
   <div class="pgrid2">
-    <div class="cx"><div id="gTit" class="ct"></div><div class="leg" id="gLeg"></div><div class="ch" id="gCh"></div><div class="chnota" id="gNota"></div></div>
-    <div class="pl so-lancar">
-      <h3>Pesagem em lote</h3>
-      <p id="plUlt"></p>
-      <label style="color:#c7d6cc">Lote<select id="plLote"></select></label>
-      <div><div class="big" id="plN"></div><p id="plNt"></p></div>
-      <div class="pbar"><i id="plBar"></i></div>
-      <div class="prow"><span id="plA"></span><span id="plB"></span></div>
-      <button type="button" id="plIr">Começar pesagem deste lote</button>
+    <div class="cx"><div class="cxh"><h3>Desempenho por lote</h3><a href="#resumo">Ver resumo completo →</a></div>
+      <div id="pLotes" class="scroll"></div>
+      <p class="chnota" style="margin-top:12px">GMD recente = ganho entre as duas últimas pesagens de cada animal, dividido pelos dias entre elas. GMD geral = da 1ª à última pesagem. Toque no lote para ver os animais.</p></div>
+    <div class="cx"><div class="cxh"><h3>Pontos de atenção</h3></div><div class="alertas" id="pAlertas"></div></div>
+  </div>
+  <div class="pgrid3">
+    <div class="cx"><div class="cxh"><h3 id="gTit"></h3><div class="seg" role="tablist"><button type="button" class="on" data-g="lotes">Animais e peso por lote</button><button type="button" class="so-desp" data-g="gastos">Gastos por mês</button></div></div><div class="leg" id="gLeg"></div><div class="ch" id="gCh"></div><div class="chnota" id="gNota"></div></div>
+    <div class="lado">
+      <div class="cx"><div class="cxh"><h3>Menor ganho recente</h3></div><p class="ct" style="margin-top:-6px">Animais ativos com o pior GMD entre as duas últimas pesagens. Toque para abrir a ficha.</p><div class="piores" id="pPiores"></div></div>
+      <div class="pl so-lancar">
+        <h3>Pesagem em lote</h3>
+        <p id="plUlt"></p>
+        <label style="color:#d9cdb8">Lote<select id="plLote"></select></label>
+        <div><div class="big" id="plN"></div><p id="plNt"></p></div>
+        <div class="pbar"><i id="plBar"></i></div>
+        <div class="prow"><span id="plA"></span><span id="plB"></span></div>
+        <button type="button" id="plIr">Começar pesagem deste lote</button>
+      </div>
     </div>
   </div>
 </section>
@@ -238,7 +272,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 #tbA th[data-s]{cursor:pointer}
 #tbA tbody tr{cursor:pointer}#tbA tbody tr:hover{background:var(--card)}
 .br{font-weight:600;font-size:16px}
-.sel{display:none;flex-wrap:wrap;gap:10px;align-items:center;background:var(--lima);color:#16341f;padding:10px 14px;border-radius:16px;margin-bottom:12px}
+.sel{display:none;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ac);color:var(--ac-ink);padding:10px 14px;border-radius:16px;margin-bottom:12px}
 .sel.on{display:flex}.sel input{width:200px}
 .cont{color:var(--mute);font-size:13px;margin-top:12px}
 </style>
@@ -262,8 +296,8 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 <style>
 .ptopo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 16px}
 .bigbtn{min-height:56px;font-size:17px;padding:0 22px;border-radius:16px}
-.plote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
-@media(max-width:600px){.plote{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plote button{grid-column:1/-1}.ptopo .bigbtn{width:100%}}
+.plote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:end}
+@media(max-width:600px){.plote{grid-template-columns:minmax(0,1fr)}.plote>button{min-height:52px}.ptopo .bigbtn{width:100%}}
 .plist{display:grid;gap:8px}
 .pitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
 .pitem .br{font-size:18px}.pitem small{display:block;color:var(--mute);font-size:12px}.pitem .num b{font-size:17px}
@@ -272,9 +306,10 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
   <div class="ptopo"><h1 style="font-size:clamp(22px,3vw,28px)">Pesagem</h1><button type="button" class="pri bigbtn so-lancar" id="pNova">+ Cadastrar pesagem</button></div>
   <div class="cx so-lancar" style="margin-bottom:18px"><h3>Pesar um lote inteiro</h3>
     <p class="mute" style="margin:-6px 0 12px;font-size:13px">A tela de cadastro abre animal por animal do lote, na ordem do brinco, pulando os que já foram pesados na data.</p>
-    <div class="plote"><label>Lote<select id="pLote"></select></label><label>Data<input type="date" id="pData"></label><button type="button" class="pri" id="pIr">Começar</button></div>
-    <p class="mute" id="pLoteInfo" style="margin:10px 0 0;font-size:13px"></p></div>
-  <div class="cx" style="margin-bottom:18px"><div class="titulo" style="margin:0 0 12px"><h3 style="margin:0">Pesagens do dia</h3><input type="date" id="pDia" style="width:auto" aria-label="Dia"></div><div id="pDiaRes" class="mute" style="font-size:13px;margin-bottom:10px"></div><div id="pDiaL" class="plist"></div></div>
+    <div class="plote"><label>Lote<select id="pLote"></select></label><label>Data<input type="date" id="pData" class="dbr-src"></label><button type="button" class="pri" id="pIr">Começar</button></div>
+    <div class="lprog"><i id="pLoteBar"></i></div>
+    <p class="mute" id="pLoteInfo" style="margin:8px 0 0;font-size:13px"></p></div>
+  <div class="cx" style="margin-bottom:18px"><div class="titulo pdia" style="margin:0 0 12px"><h3 style="margin:0">Pesagens do dia</h3><div class="pdiaD"><input type="date" id="pDia" class="dbr-src" aria-label="Dia"></div></div><div id="pDiaRes" class="mute" style="font-size:13px;margin-bottom:10px"></div><div id="pDiaL" class="plist"></div></div>
   <div class="cx"><h3>Histórico de pesagens</h3><div id="pHist" class="scroll"></div></div>
 </section>
 
@@ -286,10 +321,10 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 .mini div{background:var(--panel);border-radius:20px;padding:16px 18px}
 .mini b{display:block;font-size:24px;font-weight:700}
 .mini span{font-size:12px;color:var(--mute)}
-.mini .hl{background:var(--lima);color:#16341f}.mini .hl span{color:#2d4a26}
+.mini .hl{background:var(--ac);color:var(--ac-ink)}.mini .hl span{color:var(--ac-ink2)}
 .act{display:flex;gap:6px}.act button{min-height:36px;padding:0 10px;font-size:13px}
 .armado{background:var(--erro)!important;color:#fff!important;border-color:var(--erro)!important}
-.Gestante{background:#e6f3c6;color:#2d4a14}.Não.gestante,.Vazia{background:#f6dcd8;color:#6e1f19}.Pendente{background:#fdf0d2;color:#6b4a07}
+.Gestante{background:var(--ok-bg);color:var(--ok-tx)}.Não.gestante,.Vazia{background:var(--er-bg);color:var(--er-tx)}.Pendente{background:var(--av-bg);color:var(--av-tx)}
 </style>
 <section class="vw" id="v-reproducao">
   <div class="titulo"><h1>Reprodução</h1></div>
@@ -317,7 +352,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 .bars{display:grid;gap:8px;margin-bottom:24px}
 .brow{display:grid;grid-template-columns:90px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:13px}
 .brow i{display:block;height:20px;background:var(--escuro);border-radius:6px}
-.brow.cur i{background:var(--lima)}
+.brow.cur i{background:var(--ac)}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 @media(max-width:800px){.cols2{grid-template-columns:minmax(0,1fr)}}
 #dTab tbody tr{cursor:pointer}#dTab tbody tr:hover{background:var(--card)}
@@ -345,7 +380,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
   <div class="mini" id="sKpi"></div>
   <div class="cx" style="margin-bottom:18px"><h3>Por lote</h3><div id="sLote" class="scroll"></div></div>
   <div class="cols2"><div class="cx"><h3>Por categoria</h3><div id="sCat" class="scroll"></div></div><div class="cx"><h3>Por dono</h3><div id="sDono" class="scroll"></div></div></div>
-  <p class="mute" style="font-size:13px;margin-top:18px">GMD (ganho médio diário) = diferença entre a última e a primeira pesagem, dividida pelos dias entre elas. A média considera todos os animais ativos com pelo menos duas pesagens, inclusive os que perderam peso.</p>
+  <p class="mute" style="font-size:13px;margin-top:18px">GMD (ganho médio diário) = diferença entre a última e a primeira pesagem, dividida pelos dias entre elas. GMD recente = ganho entre as duas últimas pesagens de cada animal, dividido pelos dias entre elas. As médias consideram todos os animais ativos com pelo menos duas pesagens, inclusive os que perderam peso.</p>
 </section>
 <section class="vw" id="v-acessos">
   <div class="titulo"><h1>Acessos</h1></div>
@@ -361,13 +396,13 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
 <style>
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .card{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:8px;box-shadow:0 1px 3px rgba(10,40,25,.05);border:0;text-align:start;min-height:auto;font-weight:400;align-content:start}
-button.card:hover{outline:2px solid var(--lima)}
+button.card:hover{outline:2px solid var(--ac)}
 .card h3{margin:0;font-size:18px}.card .tag{justify-self:start}
 .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.kv b{color:var(--ink);font-weight:600}
-.ocup{background:#e6f3c6;color:#2d4a14}.desc{background:#fdf0d2;color:#6b4a07}
+.ocup{background:var(--ok-bg);color:var(--ok-tx)}.desc{background:var(--av-bg);color:var(--av-tx)}
 .hev{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}.hev small{color:var(--mute)}.hev ul{margin:4px 0 0;padding-left:18px;font-size:13px}.hev .tag{margin-right:6px}
-.ac-criou{background:#e6f3c6;color:#2d4a14}.ac-alterou{background:#fdf0d2;color:#6b4a07}.ac-excluiu{background:#f6dcd8;color:#6e1f19}
-.aviso{background:#fdf0d2;color:#6b4a07;border-radius:12px;padding:10px 14px;font-size:14px}
+.ac-criou{background:var(--ok-bg);color:var(--ok-tx)}.ac-alterou{background:var(--av-bg);color:var(--av-tx)}.ac-excluiu{background:var(--er-bg);color:var(--er-tx)}
+.aviso{background:var(--av-bg);color:var(--av-tx);border-radius:12px;padding:10px 14px;font-size:14px}
 </style>
 <section class="vw" id="v-lotes">
   <div class="titulo"><h1>Lotes e Pastos</h1><div class="seg" id="lpSeg"><button type="button" class="on" data-lp="lotes">Lotes</button><button type="button" data-lp="pastos">Pastos</button></div></div>
@@ -478,8 +513,32 @@ button.card:hover{outline:2px solid var(--lima)}
 .pfoot{position:sticky;bottom:0;background:var(--panel);padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;z-index:2}
 .pfoot button{flex:1;min-height:52px;font-size:16px}
 .acard{background:var(--card);border-radius:16px;padding:14px 16px;display:grid;gap:2px}
-.acard .b{font-size:26px;font-weight:700;line-height:1.1}.acard small{color:var(--mute);font-size:13px}
-.pesobig{font-size:32px!important;font-weight:700;min-height:66px;text-align:center;font-variant-numeric:tabular-nums}
+.acard .b{font-size:26px;font-weight:700;line-height:1.1}.acard small{color:var(--mute);font-size:13px}.acard small+small{color:var(--ink);font-size:14px}
+.pesobig{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.brbig{font-size:22px!important;font-weight:700;min-height:56px;letter-spacing:.02em}
+.pesobig{font-size:40px!important;min-height:76px!important;border-width:2px!important}
+.pesobig::-webkit-inner-spin-button,.pesobig::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.pesobig{-moz-appearance:textfield;appearance:textfield}
+.pesobig:focus{border-color:var(--ac)!important}
+.lab{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.dbr{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;position:relative}
+.dbr input[type=text]{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.dbr input.inv{border-color:var(--erro)}
+.dbr button{padding:0;font-size:20px;line-height:1;display:grid;place-items:center;color:var(--ac)}
+.dbr .dcal{position:relative;overflow:hidden;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:grid;place-items:center;color:var(--ac)}.dbr .dcal svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.dbr .dnat{position:absolute;inset:0;opacity:0;width:100%;min-height:0;height:100%;padding:0;border:0;cursor:pointer}
+.dbr .dnat::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pdiaD{width:min(300px,100%)}
+@media(max-width:600px){.pdia{flex-direction:column;align-items:stretch}.pdiaD{width:100%}}
+.lprog{height:8px;background:var(--card);border-radius:99px;overflow:hidden;margin-top:12px}.lprog i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .3s}
+.pmprog{height:6px;background:var(--card);border-radius:99px;overflow:hidden;margin:-6px 0 0}.pmprog i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.dobra{background:var(--card);border-radius:14px;padding:0 14px}
+.dobra summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+.dobra summary::-webkit-details-marker{display:none}
+.dobra summary b{display:block;font-size:14px;font-weight:600}.dobra summary small{display:block;font-size:12px;color:var(--mute)}
+.dobra summary::after{content:'›';font-size:22px;color:var(--mute);transition:transform .2s}.dobra[open] summary::after{transform:rotate(90deg)}
+.dobra[open]{padding-bottom:14px}.dobra .medrow{background:var(--panel)}
+@media(max-width:640px){.ov.full .pn-h{padding:12px 16px}.ov.full .pn-h h2{font-size:20px}.ov.full .pn-b{padding:16px;gap:16px}.pfoot{padding-inline:16px}}
+
 .res3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.res3 div{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center}.res3 b{display:block;font-size:17px;font-weight:700;white-space:nowrap}.res3>div>span{font-size:11px;color:var(--mute);line-height:1.2;display:block}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(max-width:500px){.g3{grid-template-columns:minmax(0,1fr)}}
@@ -494,15 +553,18 @@ button.card:hover{outline:2px solid var(--lima)}
   <div class="pn">
     <div class="pn-h"><div><h2 id="pmT">Cadastrar pesagem</h2><small id="pmS"></small></div><button type="button" id="pmFechar">Fechar</button></div>
     <form class="pn-b pform" id="pmF" autocomplete="off">
-      <label>Brinco *<input name="brinco" list="dlBrincos" required autocapitalize="characters" enterkeyhint="next"></label>
+      <div class="pmprog" id="pmProg" hidden><i></i></div>
+      <label>Brinco *<input name="brinco" class="brbig" list="dlBrincos" required autocapitalize="characters" enterkeyhint="next" placeholder="Digite o brinco"></label>
       <div id="pmA"></div>
-      <div class="g2"><label>Data da pesagem<input name="data" type="date" required></label><label>Peso (kg) *<input name="peso" class="pesobig" type="number" step="0.1" min="1" inputmode="decimal" required enterkeyhint="done"></label></div>
+      <label>Peso (kg) *<input name="peso" class="pesobig" type="number" step="0.1" min="1" inputmode="decimal" required enterkeyhint="done" placeholder="0"></label>
       <div id="pmR"></div>
-      <p class="sec">Onde o animal fica</p>
-      <div class="g3"><label>Fazenda<select name="fazenda"></select></label><label>Lote<select name="lote"></select></label><label>Pasto<select name="pasto"></select></label></div>
+      <label>Data da pesagem<input name="data" type="date" required class="dbr-src"></label>
+      <details class="dobra" id="pmLoc"><summary><span><b>Lote, pasto e fazenda</b><small id="pmLocS"></small></span></summary>
+        <div class="g3"><label>Fazenda<select name="fazenda"></select></label><label>Lote<select name="lote"></select></label><label>Pasto<select name="pasto"></select></label></div>
+      </details>
       <p class="mute" id="pmMov" style="margin:-6px 0 0;font-size:13px"></p>
-      <div class="so-editar"><p class="sec" style="margin-bottom:14px">Medicamentos aplicados agora</p><div id="pmMeds" style="display:grid;gap:8px"></div><button type="button" id="pmAddMed" style="margin-top:8px">+ Adicionar medicamento</button></div>
-      <label>Observação<input name="obs"></label>
+      <details class="dobra so-editar" id="pmMedD"><summary><span><b>Medicamentos aplicados agora</b><small id="pmMedS">Nenhum</small></span></summary><div id="pmMeds" style="display:grid;gap:8px"></div><button type="button" id="pmAddMed" style="margin-top:8px">+ Adicionar medicamento</button></details>
+      <label>Observação<input name="obs" placeholder="Opcional"></label>
       <p class="erro" id="pmErro" role="alert" style="margin:0"></p>
     </form>
     <div class="pfoot"><button type="button" id="pmPular" hidden>Pular</button><button type="submit" form="pmF" class="pri" id="pmSalvar">Salvar</button><button type="button" id="pmProx">Salvar e próximo</button></div>

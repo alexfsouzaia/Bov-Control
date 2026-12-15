@@ -11,7 +11,7 @@ const RTIPOS=['IATF','FIV','IA','Monta natural','Diagnóstico','Parto'];
 const RRES=['Pendente','Gestante','Não gestante','Vazia','Aborto','Nascido vivo','Natimorto'];
 const VIAS=['Subcutânea','Intramuscular','Oral','Pour-on (dorso)','Intravenosa','Outra'];
 const NIV={admin:'Administrador',gerente:'Gerente',operador:'Operador',consulta:'Consulta'};
-let gModo='gastos',db=null,eu=null,fazendas=[],fazId=null,nivelAtual=null,meusNiveis={},perfis=[],acessosAll=[],maxU=8,ultCarga=0,
+let gModo='lotes',db=null,eu=null,fazendas=[],fazId=null,nivelAtual=null,meusNiveis={},perfis=[],acessosAll=[],maxU=8,ultCarga=0,
   animais=[],despesas=[],PES=[],MOV=[],REP=[],LOTES=[],PASTOS=[],PMOV=[],MEDS=[],APL=[],ESTQ=[],
   byP={},byM={},byR={},byPM={},byA={},orig=null,erros=[],ultimoOk=null,fazenda='',cur=null,sortK='brinco',sortD=1,sel=new Set(),rEdit=null,dEdit=null,tab='painel',
   fila=[],semRede=!navigator.onLine,cacheMode=false,dadosTs=0,rtOk=false,NOMES={};
@@ -37,6 +37,28 @@ const nomeFaz=id=>(fazendas.find(f=>f.id===id)||{}).nome||'';
 const podeEd=()=>nivelAtual==='admin'||nivelAtual==='gerente';
 const podeLanc=()=>['admin','gerente','operador'].includes(nivelAtual);
 const podeDesp=()=>['admin','gerente','consulta'].includes(nivelAtual);
+/* campo de data no formato dd/mm/aaaa (o input type=date original continua guardando o valor aaaa-mm-dd) */
+const isoOk=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()==+m[1]&&d.getUTCMonth()==+m[2]-1&&d.getUTCDate()==+m[3]&&+m[1]>1900};
+function dataBR(inp){
+  const lb=inp.closest('label');let txt=lb?[...lb.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():'';
+  if(lb){const d=document.createElement('div');d.className='lab';while(lb.firstChild)d.appendChild(lb.firstChild);lb.replaceWith(d)}
+  txt=txt||inp.getAttribute('aria-label')||'Data';
+  const w=document.createElement('div');w.className='dbr';
+  w.innerHTML=`<button type="button" class="dnav" data-d="-1" aria-label="Dia anterior">‹</button><input type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="${esc(txt)} (dd/mm/aaaa)"><span class="dcal" title="Abrir calendário"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><button type="button" class="dnav" data-d="1" aria-label="Próximo dia">›</button>`;
+  inp.parentNode.insertBefore(w,inp);w.querySelector('.dcal').appendChild(inp);inp.classList.add('dnat');inp.setAttribute('aria-label','Abrir calendário');inp.removeAttribute('style');
+  const t=w.querySelector('input[type=text]'),P=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(inp,'value',{configurable:true,get(){return P.get.call(this)},set(v){P.set.call(this,v);t.value=fD(P.get.call(this));t.classList.remove('inv')}});
+  const poe=v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))};
+  t.addEventListener('input',()=>{const d=t.value.replace(/\D/g,'').slice(0,8);let o=d.slice(0,2);if(d.length>2)o+='/'+d.slice(2,4);if(d.length>4)o+='/'+d.slice(4);t.value=o;
+    if(d.length===8){const iso=d.slice(4)+'-'+d.slice(2,4)+'-'+d.slice(0,2);if(isoOk(iso)){t.classList.remove('inv');if(iso!==inp.value)poe(iso)}else t.classList.add('inv')}else t.classList.remove('inv')});
+  t.addEventListener('blur',()=>{t.value=fD(inp.value);t.classList.remove('inv')});
+  t.addEventListener('focus',()=>setTimeout(()=>t.select(),0));
+  inp.addEventListener('input',()=>{t.value=fD(P.get.call(inp))});
+  inp.addEventListener('click',()=>{try{inp.showPicker()}catch(e){}});
+  for(const b of w.querySelectorAll('.dnav'))b.addEventListener('click',()=>poe(addD(isoOk(inp.value)?inp.value:hoje(),+b.dataset.d)));
+  t.value=fD(inp.value);
+}
+for(const i of $$('input.dbr-src'))dataBR(i);
 function msg(t){const m=$('#msg');m.textContent=t;m.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('on'),3800)}
 function tiraLoad(){const l=$('#load');if(l&&!l.classList.contains('fora')){l.classList.add('fora');setTimeout(()=>l.remove(),500)}}
 function armar(b,t){b.dataset.t=b.textContent;b.classList.add('armado');b.textContent=t;setTimeout(()=>desarmar(b),4000)}
@@ -172,14 +194,15 @@ setInterval(()=>{if((semRede||cacheMode)&&navigator.onLine)volta();else if(fila.
 function calc(a){
   const ps=(byP[a.id]||[]).filter(p=>p.data&&+p.peso).slice().sort((x,y)=>x.data.localeCompare(y.data)||(x.criado||0)-(y.criado||0));
   const f=ps[0],l=ps[ps.length-1];let ganho=0,gmd=null;
-  if(ps.length>=2){ganho=l.peso-f.peso;const d=dias(f.data,l.data);gmd=d>0?ganho/d:0}
-  return {ps,peso:l?+l.peso:(+a.pesoEntrada||0),ganho,gmd,ult:l?l.data:'',n:ps.length};
+  let gmdR=null,dR=0,gR=0;if(ps.length>=2){ganho=l.peso-f.peso;const d=dias(f.data,l.data);gmd=d>0?ganho/d:0;
+    const pv=ps[ps.length-2];dR=dias(pv.data,l.data);gR=l.peso-pv.peso;gmdR=dR>0?gR/dR:null}
+  return {ps,peso:l?+l.peso:(+a.pesoEntrada||0),ganho,gmd,gmdR,dR,gR,ult:l?l.data:'',n:ps.length};
 }
 function agrupa(L){const g={};for(const x of L)(g[x.aid]=g[x.aid]||[]).push(x);return g}
 function recalc(){for(const L of [PES,MOV,REP,PMOV,APL])for(const x of L)if(!x.brinco){const a=animais.find(y=>y.id===x.aid);if(a)x.brinco=a.brinco}
   byP=agrupa(PES);byM=agrupa(MOV);byR=agrupa(REP);byPM=agrupa(PMOV);byA=agrupa(APL);for(const a of animais)a._=calc(a)}
 const ativos=()=>animais.filter(a=>a.status==='Ativo');
-function stats(list){const peso=list.reduce((t,a)=>t+a._.peso,0);const g=list.filter(a=>a._.gmd!=null);return {n:list.length,peso,medio:list.length?peso/list.length:0,gmd:g.length?g.reduce((t,a)=>t+a._.gmd,0)/g.length:null,ng:g.length}}
+function stats(list){const peso=list.reduce((t,a)=>t+a._.peso,0);const g=list.filter(a=>a._.gmd!=null),r=list.filter(a=>a._.gmdR!=null);return {n:list.length,peso,medio:list.length?peso/list.length:0,gmd:g.length?g.reduce((t,a)=>t+a._.gmd,0)/g.length:null,ng:g.length,gmdR:r.length?r.reduce((t,a)=>t+a._.gmdR,0)/r.length:null}}
 const lotesNomes=()=>uniq(LOTES.map(l=>l.nome));
 const estoque=id=>ESTQ.filter(x=>x.medicamento===id).reduce((t,x)=>t+ +x.quantidade,0);
 
@@ -360,11 +383,11 @@ function abrePesagem(o={}){
 }
 function pmFecha(){$('#pm').classList.remove('on');if(!$('#ov').classList.contains('on'))document.body.style.overflow='';pmSeq=null;renderAll()}
 function pmCarrega(id){const f=$('#pmF'),a=id?animais.find(x=>x.id===id):null;
-  f.brinco.value=a?a.brinco:'';f.peso.value='';f.obs.value='';$('#pmMeds').innerHTML='';$('#pmErro').textContent='';f.fazenda.value=fazId;
+  f.brinco.value=a?a.brinco:'';f.peso.value='';f.obs.value='';$('#pmMeds').innerHTML='';$('#pmMedS').textContent='Nenhum';$('#pmErro').textContent='';f.fazenda.value=fazId;
   pmSync();setTimeout(()=>(a?f.peso:f.brinco).focus(),60)}
 function pmSync(){const a=pmAnimal(),f=$('#pmF');
-  $('#pmS').textContent=pmSeq?`Lote ${pmLoteNome}: animal ${pmIdx+1} de ${pmSeq.length}`:'';
-  $('#pmA').innerHTML=a?`<div class="acard"><small>${esc([a.categoria,a.sexo,a.raca].filter(Boolean).join(' · '))}${a.status!=='Ativo'?' · <b class="neg">'+esc(a.status)+'</b>':''}</small><span class="b">${esc(a.brinco)}</span><small>${a._.n?`Último peso: <b>${fN(a._.peso,a._.peso%1?1:0)} kg</b> em ${fD(a._.ult)} · ${a._.n} ${a._.n===1?'pesagem':'pesagens'}`:'Nenhuma pesagem anterior'}</small></div>`:(f.brinco.value.trim()?'<p class="erro" style="margin:0">Brinco não encontrado nesta fazenda.</p>':'');
+  $('#pmS').textContent=pmSeq?`Lote ${pmLoteNome}: animal ${pmIdx+1} de ${pmSeq.length}`:'';$('#pmProg').hidden=!pmSeq;if(pmSeq)$('#pmProg i').style.width=(pmIdx/pmSeq.length*100)+'%';
+  $('#pmA').innerHTML=a?`<div class="acard"><small>${esc([a.categoria,a.sexo,a.raca,a.lote].filter(Boolean).join(' · '))}${a.status!=='Ativo'?' · <b class="neg">'+esc(a.status)+'</b>':''}</small><small>${a._.n?`Último peso: <b>${fN(a._.peso,a._.peso%1?1:0)} kg</b> em ${fD(a._.ult)} · ${a._.n} ${a._.n===1?'pesagem':'pesagens'}`:'Nenhuma pesagem anterior'}</small></div>`:(f.brinco.value.trim()?'<p class="erro" style="margin:0">Brinco não encontrado nesta fazenda.</p>':'');
   f.fazenda.value=fazId;pmLocais();pmCalc()}
 async function pmLocais(){const f=$('#pmF'),a=pmAnimal(),fid=f.fazenda.value||fazId,mesma=fid===fazId;
   const c=await cadastrosDe(fid);if((f.fazenda.value||fazId)!==fid)return;
@@ -373,7 +396,7 @@ async function pmLocais(){const f=$('#pmF'),a=pmAnimal(),fid=f.fazenda.value||fa
   f.pasto.innerHTML=optsId(ordNome(c.pastos),'(sem pasto)');f.pasto.value=mesma&&a?(a.pasto||''):'';
   if(!mesma&&!c.lotes.length&&semRede)$('#pmMov').textContent='Sem internet: os lotes da outra fazenda só aparecem se ela já foi aberta neste aparelho.';
   pmMovTxt()}
-function pmMovTxt(){const f=$('#pmF'),a=pmAnimal();if(!a){$('#pmMov').textContent='';return}
+function pmMovTxt(){const f=$('#pmF'),a=pmAnimal();$('#pmLocS').textContent=[f.fazenda.value!==fazId?nomeFaz(f.fazenda.value):'','Lote '+(f.lote.value||'(sem)'),'Pasto '+(f.pasto.value?(f.pasto.selectedOptions[0]||{}).textContent:'(sem)')].filter(Boolean).join(' · ');if(!a){$('#pmMov').textContent='';return}
   const transf=f.fazenda.value!==fazId,ch=[];
   if(transf)ch.push('transferir para '+nomeFaz(f.fazenda.value));
   if(transf||f.lote.value!==a.lote)ch.push('lote '+(a.lote||'(sem)')+' → '+(f.lote.value||'(sem)'));
@@ -391,9 +414,10 @@ function pmCalc(){const f=$('#pmF'),a=pmAnimal(),v=+f.peso.value,d=f.data.value;
 function medLinha(){const div=document.createElement('div');div.className='medrow';
   div.innerHTML=`<label>Medicamento<select data-m="med">${optsId(ordNome(MEDS),MEDS.length?'Escolha…':'Nenhum cadastrado')}</select></label><label><span data-m="un">Dose</span><input data-m="dose" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Via<select data-m="via">${opts(VIAS,'—')}</select></label><button type="button" data-m="rm" aria-label="Remover">✕</button>`;return div}
 const medSel=row=>{const m=MEDS.find(x=>x.id===row.querySelector('[data-m=med]').value);row.querySelector('[data-m=un]').textContent=m?`Dose (${m.unidade}) · estoque ${fQ(estoque(m.id))}`:'Dose';if(m&&m.dosePadrao&&!row.querySelector('[data-m=dose]').value)row.querySelector('[data-m=dose]').value=m.dosePadrao};
-$('#pmAddMed').addEventListener('click',()=>{if(!MEDS.length){msg('Nenhum medicamento cadastrado. Cadastre na aba Veterinária.');return}const r=medLinha();$('#pmMeds').appendChild(r);r.querySelector('select').focus()});
+const pmMedCont=()=>{const n=$$('#pmMeds .medrow').length;$('#pmMedS').textContent=n?n+(n===1?' medicamento':' medicamentos'):'Nenhum'};
+$('#pmAddMed').addEventListener('click',()=>{if(!MEDS.length){msg('Nenhum medicamento cadastrado. Cadastre na aba Veterinária.');return}const r=medLinha();$('#pmMeds').appendChild(r);pmMedCont();r.querySelector('select').focus()});
 $('#pmMeds').addEventListener('change',e=>{const r=e.target.closest('.medrow');if(r&&e.target.dataset.m==='med')medSel(r)});
-$('#pmMeds').addEventListener('click',e=>{if(e.target.dataset.m==='rm')e.target.closest('.medrow').remove()});
+$('#pmMeds').addEventListener('click',e=>{if(e.target.dataset.m==='rm'){e.target.closest('.medrow').remove();pmMedCont()}});
 $('#pmF').brinco.addEventListener('input',pmSync);
 $('#pmF').brinco.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(pmAnimal())$('#pmF').peso.focus()}});
 $('#pmF').peso.addEventListener('input',pmCalc);
@@ -428,11 +452,12 @@ async function pmSalva(prox){
   if(prox)pmCarrega(null);else pmFecha()}
 
 /* ---------- aba Pesagem ---------- */
+let pLotePend=null;
 function renderPesagem(){
   if(!$('#pData').value)$('#pData').value=hoje();if(!$('#pDia').value)$('#pDia').value=hoje();
-  const lotes=uniq(ativos().map(a=>a.lote)),el=$('#pLote'),v=el.value;el.innerHTML=opts(lotes);el.value=lotes.includes(v)?v:(lotes[0]||'');
+  const lotes=uniq(ativos().map(a=>a.lote)),el=$('#pLote'),v=pLotePend??el.value;pLotePend=null;el.innerHTML=opts(lotes);el.value=lotes.includes(v)?v:(lotes[0]||'');
   const L=ativos().filter(a=>a.lote===el.value),d=$('#pData').value,n=L.filter(a=>a._.ps.some(p=>p.data===d)).length;
-  $('#pLoteInfo').textContent=el.value?`${L.length} animais ativos no lote · ${n} já pesados em ${fD(d)} · faltam ${L.length-n}`:'Nenhum lote com animais ativos.';
+  $('#pLoteBar').style.width=(L.length?n/L.length*100:0)+'%';$('#pLoteInfo').textContent=el.value?`${L.length} animais ativos no lote · ${n} já pesados em ${fD(d)} · faltam ${L.length-n}`:'Nenhum lote com animais ativos.';
   const dia=$('#pDia').value,P=PES.filter(p=>p.data===dia).map(p=>({p,a:animais.find(x=>x.id===p.aid)})).filter(x=>x.a).sort((x,y)=>(y.p.criado||0)-(x.p.criado||0));
   const t=P.reduce((s,x)=>s+ +x.p.peso,0);
   $('#pDiaRes').textContent=P.length?`${P.length} ${P.length===1?'animal pesado':'animais pesados'} · média ${fN(t/P.length,1)} kg · total ${fN(t)} kg`:'';
@@ -694,7 +719,7 @@ df.addEventListener('submit',async e=>{
 
 /* ---------- resumo ---------- */
 function tabela(rows,keyT){
-  return `<table class="stack"><thead><tr><th>${keyT}</th><th class="num">Animais</th><th class="num">Peso total</th><th class="num">Peso médio</th><th class="num">GMD médio</th></tr></thead><tbody>${rows.map(([k,s])=>`<tr><td><b>${esc(k||'(sem)')}</b></td><td class="num">${s.n}</td><td class="num">${fN(s.peso)} kg</td><td class="num">${fN(s.medio,1)} kg</td><td class="num">${s.gmd==null?'—':sg(s.gmd,3)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="stack"><thead><tr><th>${keyT}</th><th class="num">Animais</th><th class="num">Peso total</th><th class="num">Peso médio</th><th class="num">GMD geral</th><th class="num">GMD recente</th></tr></thead><tbody>${rows.map(([k,s])=>`<tr><td><b>${esc(k||'(sem)')}</b></td><td class="num">${s.n}</td><td class="num">${fN(s.peso)} kg</td><td class="num">${fN(s.medio,1)} kg</td><td class="num">${s.gmd==null?'—':sg(s.gmd,3)}</td><td class="num">${s.gmdR==null?'—':sg(s.gmdR,3)}</td></tr>`).join('')}</tbody></table>`;
 }
 function grupo(f){const A=ativos(),g={};for(const a of A)(g[f(a)]=g[f(a)]||[]).push(a);return Object.entries(g).map(([k,l])=>[k,stats(l)]).sort((a,b)=>b[1].n-a[1].n)}
 function renderResumo(){
@@ -711,23 +736,57 @@ const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],ME
 function ultimaPes(){let u='';for(const p of PES)if(p.data>u)u=p.data;return u}
 function nice(v){if(v<=0)return 1;const e=10**Math.floor(Math.log10(v)),f=v/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
 const curto=v=>v>=1000?fN(v/1000,v>=10000?0:1)+' mil':fN(v);
+const ATRASO=45; // dias sem pesar para o lote entrar em "Pontos de atenção"
+function listaAnimais(tit,sub,L,col){gmCtx={lista:true};
+  abreGm(tit,sub,L.length?`<table class="stack"><thead><tr><th>Brinco</th><th>Lote</th><th class="num">Peso atual</th><th class="num">${col[0]}</th></tr></thead><tbody>${L.map(a=>`<tr data-aid="${esc(a.id)}" style="cursor:pointer"><td><b class="br">${esc(a.brinco)}</b></td><td>${esc(a.lote||'(sem lote)')}</td><td class="num">${a._.n?fN(a._.peso,a._.peso%1?1:0)+' kg':'—'}</td><td class="num">${col[1](a)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhum animal.</p>')}
+$('#gmB').addEventListener('click',e=>{if(!gmCtx||!gmCtx.lista)return;const r=e.target.closest('[data-aid]');if(!r)return;const a=animais.find(x=>x.id===r.dataset.aid);fechaGm();if(a)abrir(a)});
+function lotePerf(){const g={};for(const a of ativos())(g[a.lote||'']=g[a.lote||'']||[]).push(a);
+  const D={};if(podeDesp())for(const x of despesas)if(x.tipo!=='Receita'&&x.lote)D[x.lote]=(D[x.lote]||0)+ +x.valor;
+  return Object.entries(g).map(([k,L])=>{const s=stats(L),R=L.filter(a=>a._.gmdR!=null);let u='';for(const a of L)if(a._.ult>u)u=a._.ult;
+    return {k,L,...s,gmdR:R.length?R.reduce((t,a)=>t+a._.gmdR,0)/R.length:null,nr:R.length,ult:u,dd:u?dias(u,hoje()):null,ua:s.peso/450,gasto:D[k]||0}})}
 function renderPainel(){
-  const d=new Date(),h=hoje(),u=ultimaPes(),dd=u?dias(u,h):null;
-  $('#hDia').textContent=DIAS[d.getDay()];
-  $('#hData').textContent=d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
-  $('#hUlt').textContent=u?`Última pesagem: ${fD(u)} · ${PES.filter(p=>p.data===u).length} animais pesados`:'Nenhuma pesagem registrada';
-  $('#hDias').textContent=dd==null?'—':dd;$('#hAnel').style.setProperty('--p','100%');
-  const R=rRows(),ult={};for(const r of R.filter(r=>r.tipo!=='Parto'&&r.tipo!=='Diagnóstico').sort((x,y)=>x.data.localeCompare(y.data)))ult[r.aid]=r;
-  const gest=Object.values(ult).filter(r=>r.resultado==='Gestante'&&!R.some(p=>p.aid===r.aid&&p.tipo==='Parto'&&p.data>=r.data));
-  const prox=gest.filter(r=>r.previsao&&r.previsao>=h&&dias(h,r.previsao)<=60).length,atr=gest.filter(r=>r.previsao&&r.previsao<h).length;
-  const gm=despesas.filter(x=>x.tipo!=='Receita'&&String(x.data).startsWith(h.slice(0,7))).reduce((t,x)=>t+ +x.valor,0);
-  $('#hTrio').innerHTML=`<div><b>${prox}</b><span>partos previstos em 60 dias</span></div><div><b class="${atr?'neg':''}">${atr}</b><span>partos atrasados</span></div>${podeDesp()?`<div><b>${fR(gm)}</b><span>gastos neste mês</span></div>`:`<div><b>${fN(ativos().length)}</b><span>animais ativos</span></div>`}`;
-  const gl=grupo(a=>a.lote).filter(([,s])=>s.gmd!=null).sort((a,b)=>b[1].gmd-a[1].gmd),mx=Math.max(.01,...gl.map(([,s])=>Math.abs(s.gmd)));
-  $('#pGmd').innerHTML=gl.length?gl.map(([k,s])=>{const w=Math.abs(s.gmd)/mx*50;return `<div class="gr"><span>${esc(k||'(sem lote)')}</span><div class="tr"><i style="${s.gmd>=0?`left:50%;width:${w}%;background:var(--lima)`:`right:50%;width:${w}%;background:var(--erro)`}"></i></div><span class="num ${s.gmd>=0?'pos':'neg'}">${fN(s.gmd,3)}</span></div>`}).join(''):'<p class="mute">Nenhum lote com animais pesados duas vezes.</p>';
-  const s=stats(ativos());
-  $('#pK4').innerHTML=`<div><b>${fN(s.n)}</b><span>animais ativos</span></div><div><b>${fN(s.peso)}</b><span>kg de peso total</span></div><div><b>${fN(s.medio,1)}</b><span>kg de peso médio</span></div><div><b>${s.gmd==null?'—':fN(s.gmd,3)}</b><span>kg/dia de GMD médio</span></div>`;
+  const d=new Date(),h=hoje(),u=ultimaPes(),A=ativos(),s=stats(A),fe=A.filter(a=>a.sexo==='Fêmea').length,ma=A.length-fe;
+  $('#pSub').textContent=DIAS[d.getDay()]+', '+fD(h)+(u?` · última pesagem em ${fD(u)} (${dias(u,h)===0?'hoje':dias(u,h)===1?'ontem':'há '+dias(u,h)+' dias'})`:' · nenhuma pesagem registrada');
+  const R=A.filter(a=>a._.gmdR!=null),gR=R.length?R.reduce((t,a)=>t+a._.gmdR,0)/R.length:null;
+  const emDia=A.filter(a=>a._.ult&&dias(a._.ult,h)<=ATRASO).length,pct=A.length?emDia/A.length*100:0;
+  const Rp=rRows(),ult={};for(const r of Rp.filter(r=>r.tipo!=='Parto'&&r.tipo!=='Diagnóstico').sort((x,y)=>x.data.localeCompare(y.data)))ult[r.aid]=r;
+  const gest=Object.values(ult).filter(r=>r.resultado==='Gestante'&&!Rp.some(p=>p.aid===r.aid&&p.tipo==='Parto'&&p.data>=r.data));
+  const prox=gest.filter(r=>r.previsao&&r.previsao>=h&&dias(h,r.previsao)<=60),atr=gest.filter(r=>r.previsao&&r.previsao<h);
+  const mes=h.slice(0,7),gm=despesas.filter(x=>x.tipo!=='Receita'&&String(x.data).startsWith(mes)).reduce((t,x)=>t+ +x.valor,0),
+    ga=despesas.filter(x=>x.tipo!=='Receita'&&String(x.data).startsWith(h.slice(0,4))).reduce((t,x)=>t+ +x.valor,0);
+  const kp=(rot,val,sub,extra='',cls='')=>`<div class="kp ${cls}"><span class="rot">${rot}</span><b>${val}</b><span class="sub">${sub}</span>${extra}</div>`;
+  $('#pKpis').innerHTML=
+    kp('Rebanho ativo',`${fN(s.n)}<small>cabeças</small>`,`${fe} fêmeas · ${ma} machos`,s.n?`<div class="sx"><i style="width:${fe/s.n*100}%;background:var(--ac)"></i><i style="width:${ma/s.n*100}%;background:#c9bba3"></i></div>`:'','hero')+
+    kp('Peso vivo',`${fN(s.peso/1000,1)}<small>t</small>`,`média ${fN(s.medio,1)} kg/cab · ${fN(s.peso/450,0)} UA`)+
+    kp('GMD recente',gR==null?'—':`${fN(gR,3)}<small>kg/dia</small>`,`${R.length} animais · geral ${s.gmd==null?'—':fN(s.gmd,3)}`+(gR!=null&&s.gmd!=null?` <span class="${gR>=s.gmd?'pos':'neg'}">${gR>=s.gmd?'▲':'▼'}</span>`:''))+
+    kp('Pesagem em dia',`${fN(pct,0)}<small>%</small>`,`${emDia} de ${A.length} pesados nos últimos ${ATRASO} dias`,`<div class="bar2"><i style="width:${pct}%"></i></div>`)+
+    (podeDesp()?kp('Gastos no mês',fR(gm),`no ano: ${fR(ga)}`+(s.n?` · ${fR(ga/s.n)}/cab`:'')):kp('Partos em 60 dias',fN(prox.length),atr.length?`<span class="neg">${atr.length} atrasado(s)</span>`:'nenhum atrasado'));
+  // desempenho por lote
+  const P=lotePerf().sort((x,y)=>(y.gmdR??-99)-(x.gmdR??-99)),mx=Math.max(.01,...P.map(x=>Math.abs(x.gmdR||0)));
+  const dot=dd=>dd==null?'d-er':dd<=30?'d-ok':dd<=ATRASO?'d-av':'d-er';
+  $('#pLotes').innerHTML=P.length?`<table class="dl"><thead><tr><th>Lote</th><th class="num">Animais</th><th class="num">Peso médio</th><th>GMD recente</th><th class="num opc">GMD geral</th><th>Última pesagem</th>${podeDesp()?'<th class="num opc">Gastos do lote</th>':''}</tr></thead><tbody>${P.map((x,i)=>`<tr data-lote="${esc(x.k)}"><td><span class="rk${i<1&&x.gmdR!=null?' top':''}">${x.gmdR!=null?i+1:'–'}</span><b>${esc(x.k||'(sem lote)')}</b></td><td class="num">${x.n}</td><td class="num">${fN(x.medio,1)} kg</td><td>${x.gmdR==null?'<span class="mute">sem 2 pesagens</span>':`<div class="gbar"><span class="tr"><i style="width:${Math.abs(x.gmdR)/mx*100}%;background:${x.gmdR>=0?'var(--bom)':'var(--erro)'}"></i></span><span class="num ${x.gmdR>=0?'pos':'neg'}">${fN(x.gmdR,3)}</span></div>`}</td><td class="num opc">${x.gmd==null?'—':fN(x.gmd,3)}</td><td><span class="dias"><i class="${dot(x.dd)}"></i>${x.ult?`${fD(x.ult)} <span class="mute">(${x.dd} d)</span>`:'nunca'}</span></td>${podeDesp()?`<td class="num opc">${x.gasto?fR(x.gasto):'—'}</td>`:''}</tr>`).join('')}</tbody></table><div class="lcards">${P.map((x,i)=>`<button type="button" class="lc" data-lote="${esc(x.k)}"><span class="rk${i<1&&x.gmdR!=null?' top':''}">${x.gmdR!=null?i+1:'–'}</span><span><b>${esc(x.k||'(sem lote)')}</b><small>${x.n} cab · ${fN(x.medio,0)} kg méd. · <span class="dias"><i class="${dot(x.dd)}"></i>${x.ult?x.dd+' d sem pesar':'nunca pesado'}</span></small></span><span class="num">${x.gmdR==null?'<small class="mute">—</small>':`<b class="${x.gmdR>=0?'pos':'neg'}">${fN(x.gmdR,3)}</b><small>kg/dia</small>`}</span></button>`).join('')}</div>`:'<p class="mute">Nenhum animal ativo.</p>';
+  // pontos de atenção
+  const al=[],lotesAtr=P.filter(x=>x.dd==null||x.dd>ATRASO),perd=A.filter(a=>a._.gmdR!=null&&a._.gmdR<0).sort((x,y)=>x._.gmdR-y._.gmdR),semP=A.filter(a=>!a._.n);
+  if(lotesAtr.length)al.push(['er','!',`${lotesAtr.length} ${lotesAtr.length===1?'lote':'lotes'} sem pesar há mais de ${ATRASO} dias`,lotesAtr.map(x=>`${x.k||'(sem lote)'} (${x.dd==null?'nunca':x.dd+' d'})`).join(' · '),'atr',lotesAtr[0].k]);
+  if(perd.length)al.push(['er','▼',`${perd.length} ${perd.length===1?'animal perdeu':'animais perderam'} peso na última pesagem`,'Toque para ver a lista e conferir','perd']);
+  if(semP.length)al.push(['av','?',`${semP.length} ${semP.length===1?'animal ativo':'animais ativos'} sem nenhuma pesagem`,'Toque para ver a lista','semp']);
+  if(atr.length)al.push(['er','⏱',`${atr.length} ${atr.length===1?'parto atrasado':'partos atrasados'}`,'Previsão de parto já passou','rep']);
+  if(prox.length)al.push(['in','♥',`${prox.length} ${prox.length===1?'parto previsto':'partos previstos'} nos próximos 60 dias`,'Veja a aba Reprodução','rep']);
+  const neg=MEDS.filter(m=>estoque(m.id)<=0);if(neg.length)al.push(['av','℞',`${neg.length} ${neg.length===1?'medicamento sem estoque':'medicamentos sem estoque'}`,neg.slice(0,4).map(m=>m.nome).join(', ')+(neg.length>4?'…':''),'med']);
+  $('#pAlertas').innerHTML=al.length?al.map(([c,i,t,sub,k,x])=>`<button type="button" class="al" data-al="${k}" data-x="${esc(x||'')}"><span class="ic ${c}">${i}</span><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="seta">›</span></button>`).join(''):`<div class="al"><span class="ic ok">✓</span><span><b>Tudo em dia</b><small>Nenhum ponto de atenção no momento.</small></span><span></span></div>`;
+  // piores GMD
+  const pi=R.slice().sort((x,y)=>x._.gmdR-y._.gmdR).slice(0,5);
+  $('#pPiores').innerHTML=pi.length?pi.map(a=>`<button type="button" class="pr" data-aid="${esc(a.id)}"><span class="br">${esc(a.brinco)}</span><span><small>${esc(a.lote||'(sem lote)')} · ${fN(a._.peso,a._.peso%1?1:0)} kg</small><small>${sg(a._.gR,1)} kg em ${a._.dR} dias</small></span><span class="num ${a._.gmdR>=0?'pos':'neg'}"><b>${fN(a._.gmdR,3)}</b></span></button>`).join(''):'<p class="mute" style="margin:0">Nenhum animal com duas pesagens.</p>';
   renderGraf();renderPl();
 }
+$('#pLotes').addEventListener('click',e=>{const r=e.target.closest('[data-lote]');if(!r)return;$('#fLote').value=r.dataset.lote;$('#fSt').value='Ativo';location.hash='rebanho'});
+$('#pPiores').addEventListener('click',e=>{const b=e.target.closest('[data-aid]');if(b)abrir(animais.find(a=>a.id===b.dataset.aid))});
+$('#pAlertas').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;const k=b.dataset.al,A=ativos();
+  if(k==='perd')listaAnimais('Perderam peso','Última pesagem menor que a anterior',A.filter(a=>a._.gmdR!=null&&a._.gmdR<0).sort((x,y)=>x._.gmdR-y._.gmdR),['GMD recente',a=>`<span class="neg">${fN(a._.gmdR,3)}</span> <span class="mute">(${fN(a._.gR,1)} kg em ${a._.dR} d)</span>`]);
+  else if(k==='semp')listaAnimais('Sem pesagem','Animais ativos sem nenhuma pesagem registrada',A.filter(a=>!a._.n).sort((x,y)=>x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true})),['Entrada',a=>fD(a.entrada)||'—']);
+  else if(k==='atr'){pLotePend=b.dataset.x;location.hash='pesagem'}
+  else if(k==='rep')location.hash='reproducao';
+  else if(k==='med')location.hash='vet'});
 function renderGraf(){
   const grid=(mx,lab)=>[0,.25,.5,.75,1].map(f=>`<div class="gl" style="bottom:calc(26px + ${f}*(100% - 26px))">${lab?`<span>${lab(mx*f)}</span>`:''}</div>`).join('');
   let html='',nota='';
@@ -735,15 +794,15 @@ function renderGraf(){
     const Y=new Date().getFullYear(),c=Array(12).fill(0),p=Array(12).fill(0);
     for(const x of despesas){if(x.tipo==='Receita')continue;const [y,m]=String(x.data).split('-').map(Number);if(y===Y)c[m-1]+= +x.valor;else if(y===Y-1)p[m-1]+= +x.valor}
     $('#gTit').textContent=`Gastos de ${Y} comparados com ${Y-1}`;
-    $('#gLeg').innerHTML=`<span><i style="background:var(--lima)"></i>${Y}</span><span><i style="background:var(--escuro)"></i>${Y-1}</span>`;
+    $('#gLeg').innerHTML=`<span><i style="background:var(--ac)"></i>${Y}</span><span><i style="background:var(--escuro)"></i>${Y-1}</span>`;
     const mx=nice(Math.max(...c,...p)/4)*4;
-    html=grid(mx,v=>curto(v))+'<div class="cols">'+MC.map((m,i)=>{const a=c[i]/mx*100,b=p[i]/mx*100;return `<div class="col" tabindex="0" style="--h:${Math.max(a,b)}%" aria-label="${m}: ${Y} ${fR(c[i])}, ${Y-1} ${fR(p[i])}"><i class="b sob" style="height:${a}%;background:var(--lima);z-index:${a>=b?1:2}"></i><i class="b sob" style="height:${b}%;background:var(--escuro);z-index:${b>a?1:2}"></i><span class="vl">${Y}: ${fR(c[i])} · ${Y-1}: ${fR(p[i])}</span><span class="lb"><span class="l3">${m}</span><span class="l1">${m[0]}</span></span></div>`}).join('')+'</div>';
+    html=grid(mx,v=>curto(v))+'<div class="cols">'+MC.map((m,i)=>{const a=c[i]/mx*100,b=p[i]/mx*100;return `<div class="col" tabindex="0" style="--h:${Math.max(a,b)}%" aria-label="${m}: ${Y} ${fR(c[i])}, ${Y-1} ${fR(p[i])}"><i class="b sob" style="height:${a}%;background:var(--ac);z-index:${a>=b?1:2}"></i><i class="b sob" style="height:${b}%;background:var(--escuro);z-index:${b>a?1:2}"></i><span class="vl">${Y}: ${fR(c[i])} · ${Y-1}: ${fR(p[i])}</span><span class="lb"><span class="l3">${m}</span><span class="l1">${m[0]}</span></span></div>`}).join('')+'</div>';
     nota=p.every(v=>!v)?`Não há gastos lançados em ${Y-1}, por isso só aparecem as barras de ${Y}.`:'';
   }else{
     const g=grupo(a=>a.lote).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR')),mn=Math.max(1,...g.map(([,s])=>s.n))*1.18,mp=Math.max(1,...g.map(([,s])=>s.peso))*1.18;
     $('#gTit').textContent='Animais ativos e peso total em cada lote';
-    $('#gLeg').innerHTML=`<span><i style="background:var(--escuro)"></i>Animais</span><span><i style="background:var(--lima)"></i>Peso total</span>`;
-    html=grid(1)+'<div class="cols">'+g.map(([k,s])=>`<div class="col fix" tabindex="0" style="--h:${Math.max(s.n/mn,s.peso/mp)*100}%" aria-label="${esc(k)}: ${s.n} animais, ${fN(s.peso)} kg"><i class="b" style="height:${s.n/mn*100}%;background:var(--escuro)"></i><i class="b" style="height:${s.peso/mp*100}%;background:var(--lima)"></i><span class="vl">${s.n} · ${fN(s.peso/1000,1)} t</span><span class="lb">${esc(k||'(sem lote)')}</span></div>`).join('')+'</div>';
+    $('#gLeg').innerHTML=`<span><i style="background:var(--escuro)"></i>Animais</span><span><i style="background:var(--ac)"></i>Peso total</span>`;
+    html=grid(1)+'<div class="cols">'+g.map(([k,s])=>`<div class="col fix" tabindex="0" style="--h:${Math.max(s.n/mn,s.peso/mp)*100}%" aria-label="${esc(k)}: ${s.n} animais, ${fN(s.peso)} kg"><i class="b" style="height:${s.n/mn*100}%;background:var(--escuro)"></i><i class="b" style="height:${s.peso/mp*100}%;background:var(--ac)"></i><span class="vl">${s.n} · ${fN(s.peso/1000,1)} t</span><span class="lb">${esc(k||'(sem lote)')}</span></div>`).join('')+'</div>';
     nota='As duas barras usam escalas diferentes: a escura mostra a quantidade de animais e a clara, o peso total do lote.';
   }
   $('#gCh').innerHTML=html;$('#gNota').textContent=nota;
@@ -1032,4 +1091,6 @@ $('#acTab').addEventListener('submit',async e=>{const f=e.target.closest('form.e
   if(c&&temTokenSalvo()){semRede=true;eu=c;mostraEu();await carregaNomes();await recarregaFazendas();return}
   tiraLoad();$('#auth').classList.add('on');
 })();
+/* ---------- modo claro / escuro ---------- */
+$('#tema').addEventListener('click',()=>{const r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('bov-tema',n)}catch(e){}msg(n==='light'?'Modo claro ativado':'Modo escuro ativado')});
 }
