@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bov Control (HOMOLOGAÇÃO)</title>
+<meta name="description" content="Bov Control — controle do rebanho">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3a24">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:light-dark(#f4f0e8,#06140e);--panel:light-dark(#fffdf9,#0d2219);--bg:var(--panel);--ink:light-dark(#142a1e,#eef1ea);--mute:light-dark(#6e6f66,#a3b3a8);--line:light-dark(#e7dfd1,#1b3a2b);--card:light-dark(#f5efe4,#11291f);--side:#0b3a24;--side2:#072a1a;--ac:light-dark(#b0602c,#e6a067);--ac-ink:light-dark(#fff,#2a1405);--ac-ink2:light-dark(#fbe9dc,#4a2a12);--ac-soft:light-dark(#f6e3d3,rgba(230,160,103,.14));--escuro:light-dark(#2f5a45,#5d8a73);--folha:light-dark(#1f5a3d,#7fb59a);--feno:#fcb12a;--bom:light-dark(#0e7468,#5fd0bd);--erro:light-dark(#b42318,#ff7b72);--ok-bg:light-dark(#d9f0eb,rgba(95,208,189,.16));--ok-tx:light-dark(#0b4f47,#8fe3d4);--av-bg:light-dark(#fdf0d2,rgba(252,177,42,.16));--av-tx:light-dark(#6b4a07,#ffd27a);--er-bg:light-dark(#f8dcd8,rgba(255,123,114,.16));--er-tx:light-dark(#6e1f19,#ffb3ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{transition:background-color .2s}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:600}h3{font-size:18px;margin:0 0 12px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--feno);outline-offset:2px}
+input,select,textarea{color:var(--ink);width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--folha)}
+.pri{background:var(--ac);border-color:var(--ac);color:light-dark(#fff,var(--ac-ink));font-weight:600}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-align:start;color:var(--mute);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:end;font-variant-numeric:tabular-nums}
+.pos{color:var(--bom);font-weight:600}.neg{color:var(--erro);font-weight:600}
+.mute{color:var(--mute)}.erro{color:var(--erro);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--card);white-space:nowrap}
+.vazio{padding:40px 16px;text-align:center;color:var(--mute)}
+.vazio b{display:block;color:var(--ink);font-size:18px;font-weight:600;margin-bottom:6px}
+pre,.scroll{overflow-x:auto}
+.cx{background:var(--panel);border-radius:22px;padding:20px;box-shadow:0 1px 3px rgba(10,40,25,.05)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}#tbA td:first-child{padding-inline-start:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('bov-tema')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#load{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,var(--side),var(--side2));color:#f4f7f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;transition:opacity .4s}
+#load img{width:min(220px,50vw);height:auto;animation:pulsa 1.6s ease-in-out infinite}#load b{font-size:28px;font-weight:700}#load span{opacity:.8}
+#load.fora{opacity:0;pointer-events:none}
+@keyframes pulsa{50%{transform:scale(.96)}}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:linear-gradient(180deg,var(--side),var(--side2));color:#e7efe9;padding:14px 12px;display:flex;flex-direction:column;gap:10px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin}
+.marca{display:flex;align-items:center;gap:10px;padding:0 4px}.marca img{width:44px;height:44px;border-radius:12px;flex:none}
+.marca b{display:block;font-size:17px;font-weight:700;color:#fff;line-height:1.1}.marca small{display:block;font-size:11.5px;opacity:.7;line-height:1.3;overflow-wrap:anywhere}
+.side label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;gap:3px}
+/* seletor de fazenda: o nome aparece inteiro (quebra linha se precisar); a lista que abre tem fundo claro e letra escura */
+.fzbox{position:relative;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 10px;min-height:40px;color:#fff;font-size:14px;font-weight:600;line-height:1.25;text-transform:none;letter-spacing:0}
+.fzbox span{flex:1;overflow-wrap:anywhere}
+.fzbox svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.fzbox:hover{background:rgba(255,255,255,.13)}.fzbox:focus-within{outline:3px solid var(--feno);outline-offset:2px}
+#fazSel{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px;color-scheme:light}
+#fazSel option{background:#fff;color:#142a1e}
+nav{display:grid;gap:1px}
+nav .grp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(216,209,193,.55);padding:8px 10px 2px;font-weight:600}
+nav a{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;color:#d8d1c1;text-decoration:none;font-weight:500;font-size:14px;line-height:1.25;min-height:33px}
+nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:rgba(230,160,103,.16);color:var(--ac)}
+.addc{margin-top:auto;display:grid}
+.addc button{background:var(--ac);color:var(--ac-ink);border:0;width:100%;min-height:38px;font-size:14px;font-weight:600;border-radius:10px}
+.sbot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.side .xls{background:transparent;color:#e7efe9;border-color:rgba(255,255,255,.25);width:100%;min-height:36px;font-size:13px;padding:0 8px;border-radius:10px}
+.topo{display:flex;align-items:center;gap:12px;padding:18px 28px 6px;position:sticky;top:0;z-index:6;background:var(--page)}
+.menu{display:none;padding:0 12px}
+.busca{position:relative;flex:1;max-width:520px}
+.busca input{border-radius:99px;padding-left:44px;background:var(--panel);border-color:transparent;box-shadow:0 1px 3px rgba(10,40,25,.06)}
+.busca svg{position:absolute;left:16px;top:13px;width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2}
+.res{position:absolute;top:50px;left:0;right:0;background:var(--panel);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:none;z-index:9}
+.res.on{display:block}.res button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;text-align:start;background:transparent;border-radius:10px}.res button:hover,.res button:focus{background:var(--card)}
+.dir{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tema{width:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%;background:var(--panel);border-color:var(--line);flex:none}
+.tema svg{width:20px;height:20px;stroke:var(--ac);fill:none;stroke-width:2;stroke-linecap:round}
+:root[data-theme=dark] .tema .lua,:root[data-theme=light] .tema .sol{display:none}
+.sync{font-size:12px;display:inline-flex;align-items:center;gap:7px;color:var(--mute);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:#aaa}
+.sync.off i{background:var(--feno)}.sync.off{color:light-dark(#9a6408,var(--feno))}.sync.ok i{background:var(--bom)}.sync.wait i{background:var(--feno)}.sync.err i{background:var(--erro)}.sync.err{color:var(--erro)}
+.salvo{flex:none;min-height:36px;border-radius:99px;font-size:12px;padding:0 14px;border:0;background:var(--panel);color:var(--mute);display:none}
+.salvo.ok,.salvo.wait,.salvo.err{display:inline-flex;align-items:center;gap:8px}
+.salvo::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.salvo.ok{color:var(--bom)}.salvo.wait{color:#b7791f}.salvo.err{color:#fff;background:var(--erro)}
+.eu{display:flex;align-items:center;gap:10px}.eu i{width:40px;height:40px;border-radius:50%;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-style:normal;font-weight:600}
+.eu b{display:block;font-size:14px;font-weight:600;line-height:1.2}.eu small{font-size:12px;color:var(--mute)}
+main{padding:14px 28px 48px}
+.titulo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.titulo h1{font-size:clamp(22px,3vw,28px)}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:30;display:none;max-width:90vw}
+.msg.on{display:block}
+.fundo{display:none}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;width:260px;z-index:40;transform:translateX(-100%);transition:transform .25s}.side.on{transform:none}
+ .fundo.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39}.menu{display:inline-flex;align-items:center}
+ .topo{padding:12px 14px 6px;flex-wrap:wrap}.busca{order:3;flex-basis:100%;max-width:none}.eu div{display:none}main{padding:10px 14px 40px}
+ .salvo{position:fixed;right:12px;bottom:76px;z-index:25;box-shadow:0 4px 16px rgba(0,0,0,.25)}}
+</style>
+<style>
+/* faixa da Homologação (só existe na pasta previa/) */
+#faixaHomolog{position:fixed;right:0;bottom:0;z-index:30;background:#ea7a12;color:#fff;font:600 10px/1 Poppins,system-ui,sans-serif;letter-spacing:.04em;padding:5px 9px;border-radius:8px 0 0 0;opacity:.9;pointer-events:none;white-space:nowrap}
+@media (max-width:900px){#faixaHomolog{bottom:calc(62px + env(safe-area-inset-bottom));border-radius:8px 0 0 8px}}
+</style>
+<div id="faixaHomolog" aria-hidden="true">Ambiente de Homologação</div>
+<div id="load" role="status"><img src="logo.png" alt="Bov Control"><b>Bov Control</b><span id="loadT">Carregando o rebanho…</span></div>
+<div class="msg" id="msg" role="status"></div>
+<style>
+.tela{position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,var(--side),var(--side2));display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.tela.on{display:flex}
+.caixa{background:var(--panel);color:var(--ink);border-radius:24px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.caixa .topo2{display:flex;align-items:center;gap:12px}.caixa .topo2 img{width:56px;height:56px;border-radius:14px}
+.caixa h2{font-size:22px;font-weight:700}.caixa p{margin:0;color:var(--mute);font-size:14px}
+.abas2{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:99px;padding:4px}
+.abas2 button{border:0;background:transparent;border-radius:99px;min-height:40px;color:var(--mute)}.abas2 button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.caixa .pri{width:100%}
+.lnk{background:none;border:0;color:var(--folha);text-decoration:underline;min-height:auto;padding:4px 0;font-size:14px}
+[hidden]{display:none!important}
+.caixa p.credito{text-align:center;font-size:10.5px;letter-spacing:.03em;color:var(--mute);opacity:.75;border-top:1px solid rgba(127,127,127,.2);padding-top:10px;margin-top:2px}
+.rodape{text-align:center;font-size:10.5px;letter-spacing:.03em;color:var(--mute);opacity:.7;padding:0 20px 20px}
+
+#fa input:disabled,#fa textarea:disabled,#fa select:disabled{background:var(--card);color:var(--ink);opacity:1;border-color:transparent}
+body:not(.pv-editar) .so-editar{display:none!important}
+body:not(.pv-lancar) .so-lancar{display:none!important}
+body:not(.pv-desp) .so-desp{display:none!important}
+body:not(.pv-admin) .so-admin{display:none!important}
+body:not(.pv-dono) .so-dono{display:none!important}
+body:not(.pv-faz) .so-faz{display:none!important}
+body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-child,body:not(.pv-lancar) #pTab,body:not(.pv-lancar) .pctl,body:not(.pv-lancar) #v-pesagem .cx>p.mute{display:none}
+</style>
+<div class="tela" id="auth"><form class="caixa" id="fAuth" autocomplete="on">
+  <div class="topo2"><img src="logo.png" alt=""><div><h2>Bov Control</h2><p>Controle do rebanho</p></div></div>
+  <div class="abas2"><button type="button" class="on" data-m="entrar">Entrar</button><button type="button" data-m="criar">Criar conta</button></div>
+  <label id="lNome" hidden>Seu nome<input name="nome" autocomplete="name"></label>
+  <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+  <label>Senha<input name="senha" type="password" required minlength="6" autocomplete="current-password"></label>
+  <label id="lSenha2" hidden>Repita a senha<input name="senha2" type="password" minlength="6" autocomplete="new-password"></label>
+  <button class="pri" type="submit" id="bAuth">Entrar</button>
+  <p id="authMsg" class="erro" role="alert"></p>
+  <p id="authInfo">Ao criar a conta, você só verá os dados depois que um administrador liberar o seu acesso.</p>
+  <p class="credito">Created by A.F. de Souza</p>
+</form></div>
+<div class="tela" id="espera"><div class="caixa">
+  <div class="topo2"><img src="logo.png" alt=""><div><h2>Aguardando liberação</h2><p id="esperaEm"></p></div></div>
+  <p>Seu cadastro foi feito. Um administrador precisa liberar o seu acesso a uma fazenda. Assim que isso acontecer, esta tela se atualiza sozinha.</p>
+  <button type="button" id="bSair2">Sair</button>
+  <p class="credito">Created by A.F. de Souza</p>
+</div></div>
+<div class="fundo" id="fundo"></div>
+<div class="app">
+<aside class="side" id="side">
+  <div class="marca"><img src="logo.png" alt=""><div><b>Bov Control</b><small id="faz">Fazenda</small></div></div>
+  <label id="lFaz" style="color:#d8d1c1">Fazenda<span class="fzbox"><span id="fazNome"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="fazSel" aria-label="Fazenda"></select></span></label>
+  <nav id="tabs">
+    <a href="#painel" data-t="painel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Painel</a>
+    <a href="#rebanho" data-t="rebanho"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rebanho</a>
+    <a href="#pesagem" data-t="pesagem"><svg viewBox="0 0 24 24"><path d="M5 20h14l-2-11H7z"/><circle cx="12" cy="6" r="2.5"/><path d="M12 13v3"/></svg>Pesagem</a>
+    <span class="grp">Manejo</span>
+    <a href="#lotes" data-t="lotes"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg>Lotes e Pastos</a>
+    <a href="#vet" data-t="vet"><svg viewBox="0 0 24 24"><path d="M10 3h4v4h4v4h-4v4h-4v-4H6V7h4z"/><path d="M5 21h14"/></svg>Veterinária</a>
+    <a href="#reproducao" data-t="reproducao"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg>Reprodução</a>
+    <span class="grp">Gestão</span>
+    <a href="#despesas" data-t="despesas" class="so-desp"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Despesas</a>
+    <a href="#resumo" data-t="resumo"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo por lote</a>
+    <a href="#acessos" data-t="acessos" class="so-admin"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 11l2 2 4-4"/></svg>Acessos</a>
+    <a href="#historico" data-t="historico" class="so-admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</a>
+    <a href="#fazendas" data-t="fazendas" class="so-faz"><svg viewBox="0 0 24 24"><path d="M3 21V10l9-6 9 6v11"/><path d="M3 21h18M8 21v-5h8v5"/></svg>Fazendas</a>
+  </nav>
+  <div class="addc so-editar"><button type="button" id="novo">+ Novo animal</button></div>
+  <div class="sbot"><button type="button" class="xls" id="xls">Exportar Excel</button><button type="button" class="xls" id="bSair">Sair</button></div>
+</aside>
+<div>
+  <div class="topo">
+    <button type="button" class="menu" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar animal pelo brinco…" aria-label="Buscar animal" autocomplete="off"><div class="res" id="buscaRes"></div></div>
+    <div class="dir"><button type="button" class="tema" id="tema" aria-label="Alternar modo claro e escuro" title="Modo claro / escuro"><svg class="sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><span class="sync wait" id="sync"><i></i><span>Conectando…</span></span><button type="button" id="salvo" class="salvo" aria-live="polite"></button><div class="eu"><i id="euI">BC</i><div><b id="euN">Bov Control</b><small id="euF"></small></div></div></div>
+  </div>
+<main>
+
+<style>
+.ct{font-size:13px;color:var(--mute);margin:0 0 10px}
+.psub{color:var(--mute);font-size:14px;margin:-10px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.kp b{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis .kp:first-child{grid-column:1/-1}}
+.kp{background:var(--panel);border-radius:20px;padding:16px 18px;display:grid;gap:4px;align-content:start;border:1px solid var(--line);position:relative;overflow:hidden}
+.kp .rot{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:.02em;text-transform:uppercase}
+.kp b{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.kp b small{font-size:14px;font-weight:500;color:var(--mute);margin-left:4px}
+.kp .sub{font-size:12px;color:var(--mute);line-height:1.35}
+.kp.hero{background:linear-gradient(150deg,var(--side),var(--side2));color:#f3efe6;border-color:transparent}
+.kp.hero .rot,.kp.hero .sub,.kp.hero b small{color:#d9cdb8}.kp.hero b{color:var(--ac)}
+:root[data-theme=light] .kp.hero b{color:#f0b582}
+.kp .bar2{height:6px;border-radius:99px;background:var(--card);overflow:hidden;margin-top:6px}.kp .bar2 i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.kp .sx{display:flex;height:6px;border-radius:99px;overflow:hidden;margin-top:6px;background:rgba(255,255,255,.12)}.kp .sx i{display:block;height:100%}
+.pgrid2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+@media(max-width:1150px){.pgrid2{grid-template-columns:minmax(0,1fr)}}
+.cxh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.cxh h3{margin:0}.cxh a,.cxh button.lnk{font-size:13px;color:var(--ac);text-decoration:none;background:none;border:0;padding:0;min-height:auto}
+.dl{width:100%}.dl th{font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.dl tbody tr{cursor:pointer}.dl tbody tr:hover{background:var(--card)}
+.dl td{padding:12px 8px}.dl th{padding:8px}.dl td:first-child{white-space:nowrap}
+.dl td:first-child b{vertical-align:middle}
+.gbar{display:grid;grid-template-columns:56px auto;gap:8px;align-items:center}
+.gbar .tr{height:8px;background:var(--card);border-radius:99px;position:relative;overflow:hidden}.gbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.dias{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.dias i{width:8px;height:8px;border-radius:50%;flex:none}
+.d-ok{background:var(--bom)}.d-av{background:var(--feno)}.d-er{background:var(--erro)}
+.rk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--card);font-size:11px;font-weight:700;margin-right:8px;color:var(--mute)}
+.rk.top{background:var(--ac);color:var(--ac-ink)}
+@media(max-width:1500px){.dl .opc{display:none}}@media(max-width:1150px){.dl .opc{display:table-cell}}
+.lcards{display:none;gap:8px}
+.lc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:12px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+.lc b{display:block;font-size:15px;font-weight:700}.lc small{display:block;font-size:12px;color:var(--mute)}.lc .num b{font-size:17px}.lc .rk{margin:0}
+@media(max-width:700px){.dl{display:none}.lcards{display:grid}}
+.alertas{display:grid;gap:8px}
+.al{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+button.al:hover{outline:2px solid var(--ac)}
+.al .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:15px}
+.al .ic.er{background:var(--er-bg);color:var(--erro)}.al .ic.av{background:var(--av-bg);color:var(--av-tx)}.al .ic.ok{background:var(--ok-bg);color:var(--ok-tx)}.al .ic.in{background:var(--ac-soft);color:var(--ac)}
+.al b{display:block;font-size:14px;font-weight:600;line-height:1.3}.al small{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.al .seta{color:var(--mute);font-size:18px}
+.pgrid3{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px}
+@media(max-width:1150px){.pgrid3{grid-template-columns:minmax(0,1fr)}}
+.lado{display:grid;gap:18px;align-content:start}
+.piores{display:grid;gap:6px}
+.pr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card);border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+.pr:hover{outline:2px solid var(--ac)}.pr .br{font-size:15px}.pr small{display:block;font-size:11px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--card);border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:99px;min-height:36px;font-size:13px;padding:0 14px;color:var(--mute)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:12px 0 4px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.ch{position:relative;height:340px;margin-top:10px;padding-left:52px}
+.ch .gl{position:absolute;left:52px;right:0;border-top:1px dashed var(--line);font-size:11px;color:var(--mute)}
+.ch .gl span{position:absolute;right:calc(100% + 8px);top:-9px;white-space:nowrap}
+.cols{position:absolute;left:52px;right:0;top:0;bottom:26px;display:flex;align-items:flex-end;gap:6px}
+.col{flex:1;height:100%;position:relative;display:flex;justify-content:center;align-items:flex-end;gap:3px}
+.col .b{display:block;width:min(28px,40%);border-radius:7px 7px 3px 3px;position:relative}
+.col .sob{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(28px,70%)}
+.col .lb{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.col .vl{position:absolute;bottom:calc(var(--h) + 4px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;white-space:nowrap;background:var(--ink);color:var(--panel);padding:1px 6px;border-radius:6px;display:none}
+.col:hover .vl,.col:focus .vl,.col.fix .vl{display:block}
+.l1{display:none}@media(max-width:600px){.l3{display:none}.l1{display:inline}.ch{padding-left:40px}.ch .gl,.cols{left:40px}.cols{gap:3px}}
+.titulo{flex-wrap:wrap}
+.chnota{font-size:12px;color:var(--mute);margin-top:30px}
+.pl{background:linear-gradient(170deg,var(--side),var(--side2));min-height:100%;color:#eef4ee;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.pl h3{color:#fff;font-size:22px;margin:0}.pl p{margin:0;color:#d8d1c1;font-size:14px}
+.pl select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}.pl select option{color:#000}
+.pbar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.prow{display:flex;justify-content:space-between;font-size:12px;color:#d8d1c1}
+.pl .big{font-size:34px;font-weight:700;color:var(--ac);line-height:1}
+.pl button{background:var(--ac);color:var(--ac-ink);border:0;font-weight:600;margin-top:auto}
+</style>
+<section class="vw" id="v-painel">
+  <div class="titulo"><h1>Painel</h1></div>
+  <p class="psub" id="pSub"></p>
+  <div class="kpis" id="pKpis"></div>
+  <div class="pgrid2">
+    <div class="cx"><div class="cxh"><h3>Desempenho por lote</h3><a href="#resumo">Ver resumo completo →</a></div>
+      <div id="pLotes" class="scroll"></div>
+      <p class="chnota" style="margin-top:12px">GMD recente = ganho entre as duas últimas pesagens de cada animal, dividido pelos dias entre elas. GMD geral = da 1ª à última pesagem. Toque no lote para ver os animais.</p></div>
+    <div class="cx"><div class="cxh"><h3>Pontos de atenção</h3></div><div class="alertas" id="pAlertas"></div></div>
+  </div>
+  <div class="pgrid3">
+    <div class="cx"><div class="cxh"><h3 id="gTit"></h3><div class="seg" role="tablist"><button type="button" class="on" data-g="lotes">Animais e peso por lote</button><button type="button" class="so-desp" data-g="gastos">Gastos por mês</button></div></div><div class="leg" id="gLeg"></div><div class="ch" id="gCh"></div><div class="chnota" id="gNota"></div></div>
+    <div class="lado">
+      <div class="cx"><div class="cxh"><h3>Menor ganho recente</h3></div><p class="ct" style="margin-top:-6px">Animais ativos com o pior GMD entre as duas últimas pesagens. Toque para abrir a ficha.</p><div class="piores" id="pPiores"></div></div>
+      <div class="pl so-lancar">
+        <h3>Pesagem em lote</h3>
+        <p id="plUlt"></p>
+        <label style="color:#d9cdb8">Lote<select id="plLote"></select></label>
+        <div><div class="big" id="plN"></div><p id="plNt"></p></div>
+        <div class="pbar"><i id="plBar"></i></div>
+        <div class="prow"><span id="plA"></span><span id="plB"></span></div>
+        <button type="button" id="plIr">Começar pesagem deste lote</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.vw{display:none}.vw.on{display:block}
+.bar{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:860px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar .q{grid-column:1/-1}}
+#tbA th[data-s]{cursor:pointer}
+#tbA tbody tr{cursor:pointer}#tbA tbody tr:hover{background:var(--card)}
+.br{font-weight:600;font-size:16px}
+.sel{display:none;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ac);color:var(--ac-ink);padding:10px 14px;border-radius:16px;margin-bottom:12px}
+.sel.on{display:flex}.sel input{width:200px}
+.cont{color:var(--mute);font-size:13px;margin-top:12px}
+</style>
+<section class="vw" id="v-rebanho">
+  <div class="titulo"><h1>Rebanho</h1></div>
+  <div class="cx">
+  <div class="bar" style="grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr))">
+    <input class="q" id="q" type="search" placeholder="Buscar brinco, mãe, dono ou observação" aria-label="Buscar">
+    <select id="fLote" aria-label="Lote"></select>
+    <select id="fPasto" aria-label="Pasto"></select>
+    <select id="fCat" aria-label="Categoria"></select>
+    <select id="fSexo" aria-label="Sexo"><option value="">Machos e fêmeas</option><option>Fêmea</option><option>Macho</option></select>
+    <select id="fSt" aria-label="Situação"></select>
+    <select id="fOrd" class="so-mob" aria-label="Ordenar por"></select>
+  </div>
+  <div class="sel so-lancar" id="selBar"><b id="selN"></b><select id="selLote" aria-label="Novo lote" style="width:auto"></select><select id="selPasto" aria-label="Novo pasto" style="width:auto"></select><button type="button" class="pri" id="selMover">Mover</button><button type="button" id="selLimpar">Limpar seleção</button></div>
+  <div id="lista" class="scroll"></div>
+  <div class="cont" id="contagem"></div>
+  </div>
+</section>
+
+<style>
+.ptopo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 16px}
+.bigbtn{min-height:56px;font-size:17px;padding:0 22px;border-radius:16px}
+.plote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:end}
+@media(max-width:600px){.plote{grid-template-columns:minmax(0,1fr)}.plote>button{min-height:52px}.ptopo .bigbtn{width:100%}}
+.plist{display:grid;gap:8px}
+.pitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;border:0;width:100%;text-align:start;min-height:auto;font-weight:400}
+.pitem .br{font-size:18px}.pitem small{display:block;color:var(--mute);font-size:12px}.pitem .num b{font-size:17px}
+</style>
+<section class="vw" id="v-pesagem">
+  <div class="ptopo"><h1 style="font-size:clamp(22px,3vw,28px)">Pesagem</h1><button type="button" class="pri bigbtn so-lancar" id="pNova">+ Cadastrar pesagem</button></div>
+  <div class="cx so-lancar" style="margin-bottom:18px"><h3>Pesar um lote inteiro</h3>
+    <p class="mute" style="margin:-6px 0 12px;font-size:13px">A tela de cadastro abre animal por animal do lote, na ordem do brinco, pulando os que já foram pesados na data.</p>
+    <div class="plote"><label>Lote<select id="pLote"></select></label><label>Data<input type="date" id="pData" class="dbr-src"></label><button type="button" class="pri" id="pIr">Começar</button></div>
+    <div class="lprog"><i id="pLoteBar"></i></div>
+    <p class="mute" id="pLoteInfo" style="margin:8px 0 0;font-size:13px"></p></div>
+  <div class="cx" style="margin-bottom:18px"><div class="titulo pdia" style="margin:0 0 12px"><h3 style="margin:0">Pesagens do dia</h3><div class="pdiaD"><input type="date" id="pDia" class="dbr-src" aria-label="Dia"></div></div><div id="pDiaRes" class="mute" style="font-size:13px;margin-bottom:10px"></div><div id="pDiaL" class="plist"></div></div>
+  <div class="cx"><h3>Histórico de pesagens</h3><div id="pHist" class="scroll"></div></div>
+</section>
+
+
+<style>
+.rform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.racoes{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.mini div{background:var(--panel);border-radius:20px;padding:16px 18px}
+.mini b{display:block;font-size:24px;font-weight:700}
+.mini span{font-size:12px;color:var(--mute)}
+.mini .hl{background:var(--ac);color:var(--ac-ink)}.mini .hl span{color:var(--ac-ink2)}
+.act{display:flex;gap:6px}.act button{min-height:36px;padding:0 10px;font-size:13px}
+.armado{background:var(--erro)!important;color:#fff!important;border-color:var(--erro)!important}
+.Gestante{background:var(--ok-bg);color:var(--ok-tx)}.Não.gestante,.Vazia{background:var(--er-bg);color:var(--er-tx)}.Pendente{background:var(--av-bg);color:var(--av-tx)}
+</style>
+<section class="vw" id="v-reproducao">
+  <div class="titulo"><h1>Reprodução</h1></div>
+  <div class="mini" id="rKpi"></div>
+  <form class="cx rform so-lancar" id="rf" autocomplete="off" style="margin-bottom:18px">
+    <label>Brinco *<input name="brinco" list="dlBrincos" required></label>
+    <label>Tipo<select name="tipo"></select></label>
+    <label>Data<input name="data" type="date" required></label>
+    <label>Resultado<select name="resultado"></select></label>
+    <label>Data do diagnóstico<input name="diag" type="date"></label>
+    <label>Touro<input name="touro"></label>
+    <label>Sêmen<input name="semen"></label>
+    <label>Doadora<input name="doadora"></label>
+    <label>Previsão de parto<input name="previsao" type="date"></label>
+    <label>Observação<input name="obs"></label>
+    <div class="racoes full"><button class="pri" type="submit" id="rSalvar">Registrar</button><button type="button" id="rCancelar" hidden>Cancelar edição</button><span class="erro" id="rErro"></span></div>
+  </form>
+  <div class="cx">
+  <div class="bar" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><input class="q" id="rQ" type="search" placeholder="Buscar brinco ou touro" aria-label="Buscar"><select id="rFT" aria-label="Tipo"></select><select id="rFR" aria-label="Resultado"></select></div>
+  <div id="rTab" class="scroll"></div>
+  </div>
+</section>
+
+<style>
+.bars{display:grid;gap:8px;margin-bottom:24px}
+.brow{display:grid;grid-template-columns:90px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:13px}
+.brow i{display:block;height:20px;background:var(--escuro);border-radius:6px}
+.brow.cur i{background:var(--ac)}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:800px){.cols2{grid-template-columns:minmax(0,1fr)}}
+#dTab tbody tr{cursor:pointer}#dTab tbody tr:hover{background:var(--card)}
+</style>
+<section class="vw" id="v-despesas">
+  <div class="titulo"><h1>Despesas</h1></div>
+  <div class="mini" id="dKpi"></div>
+  <form class="cx rform so-editar" id="df" autocomplete="off" style="margin-bottom:18px">
+    <label>Data<input name="data" type="date" required></label>
+    <label>Tipo<select name="tipo"><option>Gasto</option><option>Receita</option></select></label>
+    <label>Valor (R$) *<input name="valor" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+    <label>Lote<input name="lote" list="dlLotes"></label>
+    <label>Brinco<input name="brinco" list="dlBrincos"></label>
+    <label>Descrição<input name="obs" required placeholder="Ex.: sal mineral"></label>
+    <div class="racoes full"><button class="pri" type="submit" id="dSalvar">Lançar</button><button type="button" id="dCancelar" hidden>Cancelar edição</button><button type="button" id="dExcluir" hidden>Excluir lançamento</button><span class="erro" id="dErro"></span></div>
+  </form>
+  <div class="cols2">
+    <div class="cx"><h3>Gastos por mês</h3><div class="bars" id="dBars"></div><h3>Gastos por lote</h3><div class="bars" id="dLotes"></div></div>
+    <div class="cx"><div class="bar" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><select id="dMes" aria-label="Mês"></select><input type="search" id="dQ" placeholder="Buscar descrição" aria-label="Buscar"></div><div id="dTab" class="scroll"></div></div>
+  </div>
+</section>
+
+<section class="vw" id="v-resumo">
+  <div class="titulo"><h1>Resumo por lote</h1></div>
+  <div class="mini" id="sKpi"></div>
+  <div class="cx" style="margin-bottom:18px"><h3>Por lote</h3><div id="sLote" class="scroll"></div></div>
+  <div class="cols2"><div class="cx"><h3>Por categoria</h3><div id="sCat" class="scroll"></div></div><div class="cx"><h3>Por dono</h3><div id="sDono" class="scroll"></div></div></div>
+  <p class="mute" style="font-size:13px;margin-top:18px">GMD (ganho médio diário) = diferença entre a última e a primeira pesagem, dividida pelos dias entre elas. GMD recente = ganho entre as duas últimas pesagens de cada animal, dividido pelos dias entre elas. As médias consideram todos os animais ativos com pelo menos duas pesagens, inclusive os que perderam peso.</p>
+</section>
+<section class="vw" id="v-acessos">
+  <div class="titulo"><h1>Acessos</h1></div>
+  <div class="mini" id="acKpi"></div>
+  <div class="cx" style="margin-bottom:18px"><h3 id="acTit">Pessoas</h3><p class="mute" style="margin:-6px 0 12px;font-size:13px">Escolha o nível de cada pessoa nesta fazenda. "Sem acesso" remove a pessoa da fazenda. Quem acabou de se cadastrar aparece como pendente.<span class="so-dono"> "Apagar cadastro" exclui a conta da pessoa do sistema inteiro (ela perde o login); os lançamentos que ela fez continuam.</span></p><div id="acTab" class="scroll"></div></div>
+  
+  <div class="cx" style="margin-top:18px"><h3>Níveis</h3><table><tbody>
+    <tr><td><b>Administrador</b></td><td>Tudo nesta fazenda, inclusive liberar e remover pessoas e ver o histórico de alterações.</td></tr>
+    <tr><td><b>Gerente</b></td><td>Cadastra, edita e exclui animais, pesagens, lotes, pastos, veterinária, reprodução e despesas. Não gerencia acessos nem vê o histórico.</td></tr>
+    <tr><td><b>Operador</b></td><td>Vê os dados dos animais e lança pesagens, movimentações de lote e pasto e reprodução. Na Veterinária só vê. Não exclui nada e não vê despesas.</td></tr>
+    <tr><td><b>Consulta</b></td><td>Só vê.</td></tr></tbody></table></div>
+</section>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:8px;box-shadow:0 1px 3px rgba(10,40,25,.05);border:0;text-align:start;min-height:auto;font-weight:400;align-content:start}
+button.card:hover{outline:2px solid var(--ac)}
+.card h3{margin:0;font-size:18px}.card .tag{justify-self:start}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.kv b{color:var(--ink);font-weight:600}
+.ocup{background:var(--ok-bg);color:var(--ok-tx)}.desc{background:var(--av-bg);color:var(--av-tx)}
+.hev{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}.hev small{color:var(--mute)}.hev ul{margin:4px 0 0;padding-left:18px;font-size:13px}.hev .tag{margin-right:6px}
+.ac-criou{background:var(--ok-bg);color:var(--ok-tx)}.ac-alterou{background:var(--av-bg);color:var(--av-tx)}.ac-excluiu{background:var(--er-bg);color:var(--er-tx)}
+.aviso{background:var(--av-bg);color:var(--av-tx);border-radius:12px;padding:10px 14px;font-size:14px}
+</style>
+<section class="vw" id="v-lotes">
+  <div class="titulo"><h1>Lotes e Pastos</h1><div class="seg" id="lpSeg"><button type="button" class="on" data-lp="lotes">Lotes</button><button type="button" data-lp="pastos">Pastos</button></div></div>
+  <div id="lpLotes">
+    <p class="mute" style="margin:-6px 0 14px;font-size:13px">Lote é o grupo de animais. Toque em um lote para ver os animais dele no Rebanho.</p>
+    <form class="cx rform so-editar" id="loteF" autocomplete="off" style="margin-bottom:18px"><label>Novo lote *<input name="nome" required maxlength="60"></label><label>Observação<input name="obs"></label><div class="racoes full"><button class="pri" type="submit">Criar lote</button></div></form>
+    <div class="cards" id="loteL"></div>
+  </div>
+  <div id="lpPastos" hidden>
+    <p class="mute" style="margin:-6px 0 14px;font-size:13px">Pasto é a área de terra. Lotação em UA/ha (1 UA = 450 kg de peso vivo, pelo último peso de cada animal). Toque em um pasto para ver os animais, o histórico de ocupação e colocar animais nele.</p>
+    <form class="cx rform so-editar" id="pastoF" autocomplete="off" style="margin-bottom:18px"><label>Novo pasto *<input name="nome" required maxlength="60"></label><label>Área (ha)<input name="areaHa" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Forrageira / capim<input name="forrageira" list="dlForr"></label><label>Observação<input name="obs"></label><div class="racoes full"><button class="pri" type="submit">Criar pasto</button></div></form>
+    <div class="mini" id="pastoK"></div>
+    <div class="cards" id="pastoL"></div>
+  </div>
+</section>
+
+<section class="vw" id="v-vet">
+  <div class="titulo"><h1>Veterinária</h1><div class="seg" id="vtSeg"><button type="button" class="on" data-vt="apl">Aplicações</button><button type="button" data-vt="med">Medicamentos e estoque</button></div></div>
+  <div class="mini" id="vtK"></div>
+  <div id="vtApl">
+    <div class="ptopo so-editar" style="margin-top:0"><span></span><button type="button" class="pri bigbtn" id="vtNova">+ Registrar aplicação ou procedimento</button></div>
+    <div class="cx"><div class="bar" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><input class="q" id="vtQ" type="search" placeholder="Buscar brinco, medicamento ou procedimento" aria-label="Buscar"><select id="vtMes" aria-label="Mês"></select><select id="vtTipo" aria-label="Tipo"><option value="">Medicamentos e procedimentos</option><option>Medicamento</option><option>Procedimento</option></select></div><div id="vtTab" class="scroll"></div></div>
+  </div>
+  <div id="vtMed" hidden>
+    <form class="cx rform so-editar" id="medF" autocomplete="off" style="margin-bottom:18px"><label>Medicamento *<input name="nome" required maxlength="80"></label><label>Princípio ativo<input name="principio"></label><label>Unidade<select name="unidade"><option>ml</option><option>dose</option><option>g</option><option>comprimido</option><option>frasco</option><option>unidade</option></select></label><label>Dose padrão por animal<input name="dosePadrao" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Observação<input name="obs"></label><div class="racoes full"><button class="pri" type="submit" id="medSalvar">Cadastrar medicamento</button><button type="button" id="medCancelar" hidden>Cancelar edição</button><span class="erro" id="medErro"></span></div></form>
+    <div class="cx"><div id="medTab" class="scroll"></div></div>
+  </div>
+</section>
+
+<section class="vw" id="v-historico">
+  <div class="titulo"><h1>Histórico de alterações</h1></div>
+  <div class="cx">
+    <div class="bar" style="grid-template-columns:repeat(4,minmax(0,1fr))"><select id="hTab" aria-label="O quê"><option value="">Tudo</option></select><select id="hQuem" aria-label="Quem"><option value="">Todas as pessoas</option></select><label style="color:var(--mute)">De<input type="date" id="hDe"></label><label style="color:var(--mute)">Até<input type="date" id="hAte"></label></div>
+    <div id="hLista"></div>
+    <button type="button" id="hMais" hidden style="margin-top:12px">Carregar mais</button>
+  </div>
+</section>
+
+<section class="vw" id="v-fazendas">
+  <div class="titulo"><h1>Fazendas</h1></div>
+  <p class="mute" style="margin:-6px 0 14px;font-size:13px"><span id="fzQuem">Só o dono do sistema e os Administradores veem esta aba.</span> Uma fazenda só pode ser excluída quando não tem animais nem lançamentos. Criar, editar e excluir fazendas precisa de internet.</p>
+  <form class="cx rform" id="fzForm" autocomplete="off" style="margin-bottom:18px"><label>Nome da fazenda *<input name="nome" required maxlength="80"></label><label>Município / UF<input name="municipio" maxlength="80"></label><label>Área total (ha)<input name="areaHa" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Observação<input name="obs"></label><div class="racoes full"><button class="pri" type="submit" id="fzSalvar">Criar fazenda</button><button type="button" id="fzCancelar" hidden>Cancelar edição</button><span class="erro" id="fzErro"></span></div></form>
+  <div class="cards" id="fzCards"></div>
+</section>
+
+</main>
+<footer class="rodape">Bov Control · Created by A.F. de Souza</footer>
+</div>
+</div>
+<nav id="bottom" aria-label="Abas principais">
+  <a href="#painel" data-t="painel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Painel</a>
+  <a href="#rebanho" data-t="rebanho"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rebanho</a>
+  <a href="#pesagem" data-t="pesagem"><svg viewBox="0 0 24 24"><path d="M5 20h14l-2-11H7z"/><circle cx="12" cy="6" r="2.5"/><path d="M12 13v3"/></svg>Pesagem</a>
+  <a href="#lotes" data-t="lotes"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg>Lotes</a>
+  <button type="button" id="maisBtn" aria-label="Mais abas"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</button>
+</nav>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,20,14,.55);display:none;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow-y:auto;z-index:20}
+.ov.on{display:flex}
+.pn{background:var(--panel);border-radius:22px;width:min(980px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.pn-h{background:var(--side);color:#f4f7f2;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pn-h h2{font-size:24px;font-weight:700}.pn-h small{display:block;font-size:14px;opacity:.85;margin-top:4px}
+.pn-h button{background:transparent;color:inherit;border-color:rgba(255,255,255,.4)}
+.pn-b{padding:20px;display:grid;gap:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.peso3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end;background:var(--card);padding:12px;border-radius:14px;margin-bottom:8px}
+@media(max-width:640px){.peso3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.chart{width:100%;height:160px;display:block;margin:6px 0 10px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pnT">
+  <div class="pn">
+    <div class="pn-h"><div><h2 id="pnT">Novo animal</h2><small id="pnS"></small></div><button type="button" id="fechar">Fechar</button></div>
+    <div class="pn-b">
+      <form id="fa" class="grid" autocomplete="off">
+        <label>Brinco *<input name="brinco" required maxlength="40"></label>
+        <label>Situação<select name="status"></select></label>
+        <label>Categoria<input name="categoria" list="dlCats"></label>
+        <label>Sexo<select name="sexo"><option>Fêmea</option><option>Macho</option></select></label>
+        <label>Raça<input name="raca" list="dlRacas"></label>
+        <label>Lote<select name="lote"></select></label>
+        <label>Pasto<select name="pasto"></select></label>
+        <label>Nº da mãe<input name="mae" list="dlBrincos"></label>
+        <label>Nome/nº do pai<input name="pai"></label>
+        <label>Data de nascimento<input name="nascimento" type="date"></label>
+        <label>Data de entrada<input name="entrada" type="date"></label>
+        <label>Peso de entrada (kg)<input name="pesoEntrada" type="number" step="0.1" min="0" inputmode="decimal"></label>
+        <label>Valor de compra (R$)<input name="valorCompra" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label>Origem/Dono<input name="origem" list="dlDonos"></label>
+        <label>Data de venda<input name="dataVenda" type="date"></label>
+        <label>Valor de venda (R$)<input name="valorVenda" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label class="full">Observações<textarea name="obs" rows="2"></textarea></label>
+        <div class="acoes full"><div><button class="pri so-editar" type="submit" id="salvar">Salvar cadastro</button> <span class="erro" id="faErro"></span></div><button type="button" class="so-editar" id="excluir" style="color:var(--erro)">Excluir animal</button></div>
+      </form>
+      <section id="aHist">
+        <h3>Pesagens</h3>
+        <svg class="chart" id="aChart" aria-label="Evolução do peso"></svg>
+        <button type="button" class="pri so-lancar" id="aPesar" style="margin-bottom:10px">+ Cadastrar pesagem deste animal</button>
+        <div id="aPes" class="scroll"></div>
+        <h3 style="margin-top:24px">Movimentações</h3><div id="aMov" class="scroll"></div>
+        <h3 style="margin-top:24px">Reprodução</h3><div id="aRep" class="scroll"></div>
+        <h3 style="margin-top:24px">Pastos</h3><div id="aPas" class="scroll"></div>
+        <h3 style="margin-top:24px">Veterinária</h3><div id="aVet" class="scroll"></div>
+        <h3 style="margin-top:24px" class="so-desp">Despesas ligadas</h3><div id="aDesp" class="scroll so-desp"></div>
+        <div class="so-admin"><h3 style="margin-top:24px">Histórico de alterações</h3><div id="aAlt"><button type="button" id="aAltB">Ver quem alterou este animal</button></div></div>
+        <p class="mute" id="aPor" style="font-size:12px;margin-top:18px"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<style>
+.ov.full .pn{width:min(600px,100%)}
+@media(max-width:640px){.ov.full{padding:0}.ov.full .pn{border-radius:0;min-height:100dvh;display:flex;flex-direction:column}.ov.full .pn-b{flex:1}}
+.pfoot{position:sticky;bottom:0;background:var(--panel);padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;z-index:2}
+.pfoot button{flex:1;min-height:52px;font-size:16px}
+.acard{background:var(--card);border-radius:16px;padding:14px 16px;display:grid;gap:2px}
+.acard .b{font-size:26px;font-weight:700;line-height:1.1}.acard small{color:var(--mute);font-size:13px}.acard small+small{color:var(--ink);font-size:14px}
+.pesobig{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.brbig{font-size:22px!important;font-weight:700;min-height:56px;letter-spacing:.02em}
+.pesobig{font-size:40px!important;min-height:76px!important;border-width:2px!important}
+.pesobig::-webkit-inner-spin-button,.pesobig::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.pesobig{-moz-appearance:textfield;appearance:textfield}
+.pesobig:focus{border-color:var(--ac)!important}
+.lab{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.dbr{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;position:relative}
+.dbr input[type=text]{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.dbr input.inv{border-color:var(--erro)}
+.dbr button{padding:0;font-size:20px;line-height:1;display:grid;place-items:center;color:var(--ac)}
+.dbr .dcal{position:relative;overflow:hidden;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:grid;place-items:center;color:var(--ac)}.dbr .dcal svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.dbr .dnat{position:absolute;inset:0;opacity:0;width:100%;min-height:0;height:100%;padding:0;border:0;cursor:pointer}
+.dbr .dnat::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pdiaD{width:min(300px,100%)}
+@media(max-width:600px){.pdia{flex-direction:column;align-items:stretch}.pdiaD{width:100%}}
+.lprog{height:8px;background:var(--card);border-radius:99px;overflow:hidden;margin-top:12px}.lprog i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .3s}
+.pmprog{height:6px;background:var(--card);border-radius:99px;overflow:hidden;margin:-6px 0 0}.pmprog i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.dobra{background:var(--card);border-radius:14px;padding:0 14px}
+.dobra summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+.dobra summary::-webkit-details-marker{display:none}
+.dobra summary b{display:block;font-size:14px;font-weight:600}.dobra summary small{display:block;font-size:12px;color:var(--mute)}
+.dobra summary::after{content:'›';font-size:22px;color:var(--mute);transition:transform .2s}.dobra[open] summary::after{transform:rotate(90deg)}
+.dobra[open]{padding-bottom:14px}.dobra .medrow{background:var(--panel)}
+@media(max-width:640px){.ov.full .pn-h{padding:12px 16px}.ov.full .pn-h h2{font-size:20px}.ov.full .pn-b{padding:16px;gap:16px}.pfoot{padding-inline:16px}}
+
+.res3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.res3 div{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center}.res3 b{display:block;font-size:17px;font-weight:700;white-space:nowrap}.res3>div>span{font-size:11px;color:var(--mute);line-height:1.2;display:block}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:500px){.g3{grid-template-columns:minmax(0,1fr)}}
+.medrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:end;background:var(--card);padding:10px;border-radius:12px}
+@media(max-width:600px){.medrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.medrow label:first-child{grid-column:1/-1}}
+.medrow button{min-height:44px;padding:0 12px}
+.pform{display:grid;gap:14px}
+.sec{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 -6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;border-radius:99px;font-size:13px;padding:0 12px;background:var(--card);border:0}
+/* ---------- celular (16/12/2026) ---------- */
+#bottom,.so-mob{display:none}
+@media(max-width:900px){
+ .side{width:min(300px,86vw);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+ nav a{min-height:42px;font-size:15px}.fzbox{font-size:15px;min-height:44px}
+ #bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+ #bottom a,#bottom button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:4px 2px;border:0;border-radius:12px;background:none;color:var(--mute);text-decoration:none;font-size:11px;font-weight:500;line-height:1.1}
+ #bottom svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #bottom circle{fill:currentColor;stroke:none}
+ #bottom a.on{color:var(--ac)}#bottom a.on svg{stroke-width:2.2}
+ .app{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ .msg{bottom:calc(72px + env(safe-area-inset-bottom))}
+ .salvo{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:700px){
+ body{font-size:14px}
+ .topo{gap:8px;padding:8px 10px 4px}.menu{min-height:40px;padding:0 10px}
+ .busca input{min-height:40px}.busca svg{top:11px}
+ .tema{width:40px;min-height:40px}.eu i{width:36px;height:36px;font-size:13px}
+ .sync>span{display:none}.sync.off>span,.sync.err>span{display:inline;font-size:11px}.sync.off,.sync.err{white-space:normal;max-width:120px;line-height:1.2}
+ main{padding:6px 10px 24px}
+ .titulo{margin:4px 0 10px;gap:8px}.titulo h1,.ptopo h1{font-size:21px!important}.ptopo{margin:4px 0 10px}
+ .psub{margin:-4px 0 12px;font-size:13px}
+ .cx{padding:14px;border-radius:16px}
+ h3{font-size:16px;margin-bottom:10px}
+ .kp{padding:12px 14px;border-radius:16px}.kp .rot{font-size:11px}
+ .pgrid2,.pgrid3,.lado,.cols2{gap:12px}.pgrid2{margin-bottom:12px}
+ .ch{height:230px}
+ .mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.mini div{padding:12px 14px;border-radius:16px}.mini b{font-size:19px}.mini span{font-size:11.5px}
+ .cards{grid-template-columns:minmax(0,1fr);gap:10px}.card{padding:14px;border-radius:16px}
+ .rform{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.bar .q{grid-column:1/-1}
+ .bar input,.bar select{min-height:40px;padding-block:6px}
+ .so-mob{display:block}
+ .seg{max-width:100%;overflow-x:auto}.seg button{padding:0 11px;white-space:nowrap}
+ .pl{padding:16px;border-radius:16px}.pl .big{font-size:28px}
+ .bigbtn{min-height:50px;font-size:16px}
+ .sel{padding:8px 10px;gap:8px}.sel input,.sel select{width:100%!important}.sel button{flex:1}
+ .act button{min-height:40px}
+ td{padding:9px 8px}
+ /* lista do rebanho em formato compacto */
+ #tbA tr{grid-template-columns:28px auto minmax(0,1fr) auto;grid-template-areas:"ck br st ps" "ck lo pa gm";gap:0 10px;align-items:center;padding:10px 0}
+ #tbA td{padding:0!important;display:block}#tbA td::before{display:none}
+ #tbA td:nth-child(1){grid-area:ck}#tbA td:nth-child(2){grid-area:br;font-size:17px}
+ #tbA td:nth-child(12){grid-area:st}#tbA td:nth-child(7){grid-area:ps;text-align:end;font-weight:600}
+ #tbA td:nth-child(5){grid-area:lo}#tbA td:nth-child(6){grid-area:pa}#tbA td:nth-child(9){grid-area:gm;text-align:end}
+ #tbA td:nth-child(5),#tbA td:nth-child(6),#tbA td:nth-child(9){font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #tbA td:nth-child(9)::after{content:' kg/d'}#tbA td:nth-child(9):empty::after{content:''}
+ #tbA td:nth-child(3),#tbA td:nth-child(4),#tbA td:nth-child(8),#tbA td:nth-child(10),#tbA td:nth-child(11){display:none}
+ #tbA .tag{font-size:11px;padding:1px 8px}
+ /* janelas (ficha do animal, lote, pasto) em tela cheia */
+ .ov{padding:0}.ov .pn{border-radius:0;min-height:100dvh;width:100%!important}
+ .pn-h{padding:12px 14px;position:sticky;top:0;z-index:3}.pn-h h2{font-size:19px}.pn-h small{font-size:12.5px}
+ .pn-b{padding:14px;gap:18px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .chart{height:130px}
+}
+@media(max-width:380px){.rform,.grid{grid-template-columns:minmax(0,1fr)}.kp b{font-size:20px}}
+</style>
+<div class="ov full" id="pm" role="dialog" aria-modal="true" aria-labelledby="pmT">
+  <div class="pn">
+    <div class="pn-h"><div><h2 id="pmT">Cadastrar pesagem</h2><small id="pmS"></small></div><button type="button" id="pmFechar">Fechar</button></div>
+    <form class="pn-b pform" id="pmF" autocomplete="off">
+      <div class="pmprog" id="pmProg" hidden><i></i></div>
+      <label>Brinco *<input name="brinco" class="brbig" list="dlBrincos" required autocapitalize="characters" enterkeyhint="next" placeholder="Digite o brinco"></label>
+      <div id="pmA"></div>
+      <label>Peso (kg) *<input name="peso" class="pesobig" type="number" step="0.1" min="1" inputmode="decimal" required enterkeyhint="done" placeholder="0"></label>
+      <div id="pmR"></div>
+      <label>Data da pesagem<input name="data" type="date" required class="dbr-src"></label>
+      <details class="dobra" id="pmLoc"><summary><span><b>Lote, pasto e fazenda</b><small id="pmLocS"></small></span></summary>
+        <div class="g3"><label>Fazenda<select name="fazenda"></select></label><label>Lote<select name="lote"></select></label><label>Pasto<select name="pasto"></select></label></div>
+      </details>
+      <p class="mute" id="pmMov" style="margin:-6px 0 0;font-size:13px"></p>
+      <details class="dobra so-editar" id="pmMedD"><summary><span><b>Medicamentos aplicados agora</b><small id="pmMedS">Nenhum</small></span></summary><div id="pmMeds" style="display:grid;gap:8px"></div><button type="button" id="pmAddMed" style="margin-top:8px">+ Adicionar medicamento</button></details>
+      <label>Observação<input name="obs" placeholder="Opcional"></label>
+      <p class="erro" id="pmErro" role="alert" style="margin:0"></p>
+    </form>
+    <div class="pfoot"><button type="button" id="pmPular" hidden>Pular</button><button type="submit" form="pmF" class="pri" id="pmSalvar">Salvar</button><button type="button" id="pmProx">Salvar e próximo</button></div>
+  </div>
+</div>
+<div class="ov full" id="vm" role="dialog" aria-modal="true" aria-labelledby="vmT">
+  <div class="pn">
+    <div class="pn-h"><div><h2 id="vmT">Aplicação ou procedimento</h2><small>Lançamento veterinário</small></div><button type="button" id="vmFechar">Fechar</button></div>
+    <form class="pn-b pform" id="vmF" autocomplete="off">
+      <div class="seg" id="vmTipo" style="justify-self:start"><button type="button" class="on" data-v="Medicamento">Medicamento</button><button type="button" data-v="Procedimento">Procedimento</button></div>
+      <div class="seg" id="vmAlvo" style="justify-self:start"><button type="button" class="on" data-v="brincos">Um ou mais animais</button><button type="button" data-v="lote">Lote inteiro</button></div>
+      <div id="vmBr"><label>Brinco (Enter ou vírgula para adicionar)<input name="brinco" list="dlBrincos" autocapitalize="characters" enterkeyhint="enter"></label><div class="chips" id="vmChips" style="margin-top:8px"></div></div>
+      <label id="vmLote" hidden>Lote<select name="lote"></select></label>
+      <div id="vmMed" class="g3"><label>Medicamento<select name="medicamento"></select></label><label>Dose por animal<input name="dose" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Via<select name="via"><option value="">—</option><option>Subcutânea</option><option>Intramuscular</option><option>Oral</option><option>Pour-on (dorso)</option><option>Intravenosa</option><option>Outra</option></select></label></div>
+      <div id="vmProc" hidden class="g2"><label>Procedimento *<input name="procedimento" list="dlProc"></label><label class="so-desp">Custo total (R$), vira despesa<input name="custo" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
+      <div class="g2"><label>Data<input name="data" type="date" required></label><label>Responsável<input name="responsavel" placeholder="Quem aplicou"></label></div>
+      <label>Observação<input name="obs"></label>
+      <div id="vmRes" class="aviso" hidden></div>
+      <p class="erro" id="vmErro" role="alert" style="margin:0"></p>
+    </form>
+    <div class="pfoot"><button type="submit" form="vmF" class="pri">Registrar</button></div>
+  </div>
+</div>
+<div class="ov" id="gm" role="dialog" aria-modal="true" aria-labelledby="gmT">
+  <div class="pn" style="width:min(760px,100%)">
+    <div class="pn-h"><div><h2 id="gmT"></h2><small id="gmS"></small></div><button type="button" id="gmFechar">Fechar</button></div>
+    <div class="pn-b" id="gmB"></div>
+  </div>
+</div>
+<datalist id="dlForr"><option value="Marandu"><option value="Braquiária decumbens"><option value="Piatã"><option value="Xaraés"><option value="Mombaça"><option value="Tanzânia"><option value="Zuri"><option value="Massai"><option value="Tifton 85"><option value="Coast-cross"><option value="Humidícola"><option value="Capim-elefante"></datalist>
+<datalist id="dlProc"><option value="Vacinação"><option value="Vermifugação"><option value="Castração"><option value="Descorna"><option value="Casqueamento"><option value="Curativo"><option value="Exame"><option value="Marcação"><option value="Outro"></datalist>
+<datalist id="dlLotes"></datalist><datalist id="dlCats"></datalist><datalist id="dlDonos"></datalist><datalist id="dlBrincos"></datalist><datalist id="dlRacas"></datalist>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
