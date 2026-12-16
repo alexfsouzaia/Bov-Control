@@ -52,7 +52,7 @@ pre,.scroll{overflow-x:auto}
 #load.fora{opacity:0;pointer-events:none}
 @keyframes pulsa{50%{transform:scale(.96)}}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.side{background:linear-gradient(180deg,var(--side),var(--side2));color:#e7efe9;padding:14px 12px;display:flex;flex-direction:column;gap:10px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin}
+.side{background:linear-gradient(180deg,var(--side),var(--side2));color:#e7efe9;padding:12px 12px;display:flex;flex-direction:column;gap:9px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin}
 .marca{display:flex;align-items:center;gap:10px;padding:0 4px}.marca img{width:44px;height:44px;border-radius:12px;flex:none}
 .marca b{display:block;font-size:17px;font-weight:700;color:#fff;line-height:1.1}.marca small{display:block;font-size:11.5px;opacity:.7;line-height:1.3;overflow-wrap:anywhere}
 .side label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;gap:3px}
@@ -65,13 +65,14 @@ pre,.scroll{overflow-x:auto}
 #fazSel option{background:#fff;color:#142a1e}
 nav{display:grid;gap:1px}
 nav .grp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(216,209,193,.55);padding:8px 10px 2px;font-weight:600}
-nav a{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;color:#d8d1c1;text-decoration:none;font-weight:500;font-size:14px;line-height:1.25;min-height:33px}
+nav a{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;color:#d8d1c1;text-decoration:none;font-weight:500;font-size:14px;line-height:1.25;min-height:32px}
 nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a:hover{background:rgba(255,255,255,.06);color:#fff}
 nav a.on{background:rgba(230,160,103,.16);color:var(--ac)}
 .addc{margin-top:auto;display:grid}
 .addc button{background:var(--ac);color:var(--ac-ink);border:0;width:100%;min-height:38px;font-size:14px;font-weight:600;border-radius:10px}
 .sbot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.credito2{margin:-2px 0 0;text-align:center;font-size:10.5px;letter-spacing:.03em;color:rgba(216,209,193,.6)}
 .side .xls{background:transparent;color:#e7efe9;border-color:rgba(255,255,255,.25);width:100%;min-height:36px;font-size:13px;padding:0 8px;border-radius:10px}
 .topo{display:flex;align-items:center;gap:12px;padding:18px 28px 6px;position:sticky;top:0;z-index:6;background:var(--page)}
 .menu{display:none;padding:0 12px}
@@ -175,6 +176,7 @@ body:not(.pv-lancar) #tbA td:first-child,body:not(.pv-lancar) #tbA th:first-chil
   </nav>
   <div class="addc so-editar"><button type="button" id="novo">+ Novo animal</button></div>
   <div class="sbot"><button type="button" class="xls" id="xls">Exportar Excel</button><button type="button" class="xls" id="bSair">Sair</button></div>
+  <p class="credito2">Created by A.F. de Souza</p>
 </aside>
 <div>
   <div class="topo">

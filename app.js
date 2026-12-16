@@ -1,4 +1,4 @@
-/* Bov Control — app.js · Criado por Alex Ferreira de Souza */
+/* Bov Control — app.js · Created by A.F. de Souza */
 'use strict';
 {
 const $=s=>document.querySelector(s);
@@ -831,13 +831,17 @@ $('#busca').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=bRes.quer
 bRes.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const a=animais.find(x=>x.id===b.dataset.id);$('#busca').value='';bRes.classList.remove('on');if(a)abrir(a)});
 document.addEventListener('click',e=>{if(!e.target.closest('.busca'))bRes.classList.remove('on')});
 function fechaMenu(){$('#side').classList.remove('on');$('#fundo').classList.remove('on')}
-$('#menuBtn').addEventListener('click',()=>{$('#side').classList.add('on');$('#fundo').classList.add('on')});
+function abreMenu(){$('#side').classList.add('on');$('#fundo').classList.add('on')}
+$('#menuBtn').addEventListener('click',abreMenu);$('#maisBtn').addEventListener('click',abreMenu);
+/* ordenar a lista do Rebanho no celular (lá o cabeçalho da tabela fica escondido) */
+$('#fOrd').innerHTML=COLS.flatMap(([k,t])=>k==='status'?[]:[[k,1,t+' (crescente)'],[k,-1,t+' (decrescente)']]).map(([k,d,t])=>`<option value="${k}|${d}">Ordenar: ${t}</option>`).join('');
+$('#fOrd').addEventListener('change',e=>{const [k,d]=e.target.value.split('|');sortK=k;sortD=+d;renderRebanho()});
 $('#fundo').addEventListener('click',fechaMenu);
 
 /* ---------- abas e render ---------- */
 const TABS=['painel','rebanho','pesagem','lotes','vet','reproducao','despesas','resumo','acessos','historico','fazendas'];
 function rota(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'painel';
-  if((tab==='despesas'&&!podeDesp())||((tab==='acessos'||tab==='historico')&&nivelAtual!=='admin')||(tab==='fazendas'&&!(eu&&eu.dono)))tab='painel';
+  if((tab==='despesas'&&!podeDesp())||((tab==='acessos'||tab==='historico')&&nivelAtual!=='admin')||(tab==='fazendas'&&!podeFaz()))tab='painel';
   fechaMenu();for(const t of TABS)$('#v-'+t).classList.toggle('on',t===tab);for(const a of $$('nav a'))a.classList.toggle('on',a.dataset.t===tab);renderTab(true)}
 function renderTab(force){({acessos:renderAcessos,painel:renderPainel,rebanho:renderRebanho,pesagem:renderPesagem,lotes:renderLotes,vet:renderVet,reproducao:renderRepro,despesas:renderDesp,resumo:renderResumo,
   historico:()=>{if(force)carregaHist(true)},fazendas:()=>renderFazendas(force)})[tab]()}
@@ -919,12 +923,15 @@ async function carregaAltAnimal(a){const el=$('#aAlt');if(semRede){el.innerHTML=
   const {data,error}=await db.from('historico').select('*').or(`registro.eq.${a.id},depois->>animal.eq.${a.id},antes->>animal.eq.${a.id}`).order('em',{ascending:false}).limit(200);
   el.innerHTML=error?'<p class="erro">'+esc(traduz(error))+'</p>':data.length?data.map(htmlHist).join(''):'<p class="mute">Nenhuma alteração registrada desde 15/12/2026.</p>'}
 
-/* ---------- fazendas (só o dono) ---------- */
+/* ---------- fazendas (dono e Administradores) ---------- */
 let fzEdit=null,fzCont={};
-async function renderFazendas(force){if(!eu||!eu.dono)return;
+const podeFaz=()=>!!(eu&&(eu.dono||Object.values(meusNiveis||{}).includes('admin')));
+const admFaz=id=>!!(eu&&(eu.dono||(meusNiveis||{})[id]==='admin'));
+async function renderFazendas(force){if(!podeFaz())return;
+  $('#fzQuem').textContent=eu.dono?'Você vê esta aba como dono do sistema; os Administradores também podem criar fazendas e editar ou excluir as fazendas onde são Administradores.':'Como Administrador, você pode criar fazendas (vira Administrador da fazenda criada) e editar ou excluir as fazendas onde é Administrador.';
   if(force&&!semRede){try{const r=await Promise.all(fazendas.map(f=>db.from('animais').select('id',{count:'exact',head:true}).eq('fazenda',f.id).eq('status','Ativo')));const {data:ac}=await db.from('acessos').select('usuario,fazenda');
     fazendas.forEach((f,i)=>{fzCont[f.id]={an:r[i].count||0,pes:(ac||[]).filter(x=>x.fazenda===f.id).length}})}catch(e){}}
-  $('#fzCards').innerHTML=fazendas.map(f=>{const c=fzCont[f.id];return `<div class="card"><h3>${esc(f.nome)}</h3>${f.id===fazId?'<span class="tag ocup">Aberta agora</span>':''}<div class="kv">${f.municipio?`<span><b>${esc(f.municipio)}</b></span>`:''}<span>Área <b>${f.area_ha?fN(f.area_ha,2)+' ha':'—'}</b></span></div><div class="kv"><span><b>${c?c.an:'…'}</b> animais ativos</span><span><b>${c?c.pes:'…'}</b> pessoas com acesso</span></div>${f.obs?`<div class="kv">${esc(f.obs)}</div>`:''}<div class="act" style="flex-wrap:wrap">${f.id!==fazId?`<button type="button" data-fzab="${esc(f.id)}">Abrir</button>`:''}<button type="button" data-fzed="${esc(f.id)}">Editar</button><button type="button" data-fzdel="${esc(f.id)}" style="color:var(--erro)">Excluir</button></div></div>`}).join('')}
+  $('#fzCards').innerHTML=fazendas.map(f=>{const c=fzCont[f.id];return `<div class="card"><h3>${esc(f.nome)}</h3>${f.id===fazId?'<span class="tag ocup">Aberta agora</span>':''}<div class="kv">${f.municipio?`<span><b>${esc(f.municipio)}</b></span>`:''}<span>Área <b>${f.area_ha?fN(f.area_ha,2)+' ha':'—'}</b></span></div><div class="kv"><span><b>${c?c.an:'…'}</b> animais ativos</span><span><b>${c?c.pes:'…'}</b> pessoas com acesso</span></div>${f.obs?`<div class="kv">${esc(f.obs)}</div>`:''}<div class="act" style="flex-wrap:wrap">${f.id!==fazId?`<button type="button" data-fzab="${esc(f.id)}">Abrir</button>`:''}${admFaz(f.id)?`<button type="button" data-fzed="${esc(f.id)}">Editar</button><button type="button" data-fzdel="${esc(f.id)}" style="color:var(--erro)">Excluir</button>`:''}</div></div>`}).join('')}
 function fzReset(){fzEdit=null;$('#fzForm').reset();$('#fzSalvar').textContent='Criar fazenda';$('#fzCancelar').hidden=true;$('#fzErro').textContent=''}
 $('#fzCancelar').addEventListener('click',fzReset);
 $('#fzForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,o={nome:f.nome.value.trim(),municipio:f.municipio.value.trim()||null,area_ha:f.areaHa.value?+f.areaHa.value:null,obs:f.obs.value.trim()||null};$('#fzErro').textContent='';
@@ -937,7 +944,7 @@ $('#fzCards').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-fzed]');if(ed){const f=fazendas.find(x=>x.id===ed.dataset.fzed);if(!f)return;fzEdit=f.id;const F=$('#fzForm');F.nome.value=f.nome;F.municipio.value=f.municipio||'';F.areaHa.value=f.area_ha||'';F.obs.value=f.obs||'';$('#fzSalvar').textContent='Salvar alteração';$('#fzCancelar').hidden=false;F.scrollIntoView({behavior:'smooth',block:'start'});return}
   const dl=e.target.closest('[data-fzdel]');if(dl){const f=fazendas.find(x=>x.id===dl.dataset.fzdel);if(!f)return;
     if(semRede){msg('Excluir fazenda precisa de internet.');return}
-    if(fazendas.length<2){msg('Esta é a única fazenda do sistema.');return}
+    if(fazendas.length<2){msg(eu.dono?'Esta é a única fazenda do sistema.':'Esta é a única fazenda que você acessa.');return}
     if(!dl.classList.contains('armado')){armar(dl,'Toque de novo para excluir '+f.nome);return}
     dl.disabled=true;const {error}=await db.rpc('excluir_fazenda',{p_id:f.id});dl.disabled=false;
     if(error){msg(traduz(error));return}
@@ -992,8 +999,8 @@ async function recarregaFazendas(semTroca){
   let pref=null;try{pref=localStorage.getItem('bov_faz')}catch(e){}
   const f=fazendas.find(x=>x.id===fazId)||fazendas.find(x=>x.id===pref)||fazendas[0];
   $('#fazSel').innerHTML=fazendas.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('');
-  $('#lFaz').style.display=fazendas.length>1?'':'none';
-  if(semTroca&&fazId===f.id){$('#fazSel').value=fazId;fazenda=f.nome;renderHead();return}
+  $('#lFaz').style.display=fazendas.length>1?'':'none';$('#faz').hidden=fazendas.length>1;
+  if(semTroca&&fazId===f.id){$('#fazSel').value=fazId;$('#fazNome').textContent=f.nome;fazenda=f.nome;renderHead();return}
   await trocaFazenda(f.id)}
 $('#fazSel').addEventListener('change',e=>trocaFazenda(e.target.value));
 async function verificaNivel(){if(!fazId||semRede)return;try{await carregaNiveis()}catch(e){return}
@@ -1010,7 +1017,7 @@ function assina(){if(canal)db.removeChannel(canal);rtOk=false;canal=db.channel('
   canal.on('postgres_changes',{event:'*',schema:'public',table:'fazendas'},()=>{if(!semRede)recarregaFazendas(true)});
   canal.subscribe(st=>{rtOk=st==='SUBSCRIBED';atualizaSync()})}
 async function trocaFazenda(id){const meu=++trocando;
-  fazId=id;$('#fazSel').value=id;try{localStorage.setItem('bov_faz',id)}catch(e){}
+  fazId=id;$('#fazSel').value=id;$('#fazNome').textContent=nomeFaz(id);try{localStorage.setItem('bov_faz',id)}catch(e){}
   fazenda=nomeFaz(id);nivelAtual=meusNiveis[id]||null;
   if(!nivelAtual){fazendas=fazendas.filter(x=>x.id!==id);fazId=null;return recarregaFazendas()}
   permissoes();sync('wait','Carregando…');
@@ -1024,7 +1031,7 @@ async function trocaFazenda(id){const meu=++trocando;
   recalc();renderHead();rota();tiraLoad();atualizaSync();stSalvo();salvaSnap();ultCarga=Date.now();
   if(!cacheMode){assina();if(nivelAtual==='admin')carregaAcessos();processa()}}
 function permissoes(){const n=nivelAtual,B=document.body.classList,ed=n==='admin'||n==='gerente';
-  B.toggle('pv-editar',ed);B.toggle('pv-lancar',podeLanc());B.toggle('pv-desp',podeDesp());B.toggle('pv-admin',n==='admin');B.toggle('pv-dono',!!(eu&&eu.dono));
+  B.toggle('pv-editar',ed);B.toggle('pv-lancar',podeLanc());B.toggle('pv-desp',podeDesp());B.toggle('pv-admin',n==='admin');B.toggle('pv-dono',!!(eu&&eu.dono));B.toggle('pv-faz',podeFaz());
   for(const el of $('#fa').elements)if(el.tagName!=='BUTTON')el.disabled=!ed;
   if(!podeDesp()&&gModo==='gastos'){gModo='lotes';for(const x of $$('#v-painel .seg button'))x.classList.toggle('on',x.dataset.g==='lotes')}
   $('#euF').textContent=(fazenda?fazenda+' · ':'')+(eu&&eu.dono?'Dono do sistema':NIV[n]||'')}
@@ -1078,7 +1085,8 @@ $('#acTab').addEventListener('submit',async e=>{const f=e.target.closest('form.e
 
 /* ---------- início ---------- */
 (async()=>{
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // a Homologação (pasta /previa/) não instala o app nem mexe na versão de Produção guardada no aparelho
+  if('serviceWorker' in navigator&&!/\/previa\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
   fila=(await KV.get('fila'))||[];stSalvo();
   const C=window.BOV_CONFIG||{};
   if(!window.supabase){tiraLoad();$('#auth').classList.add('on');$('#authMsg').textContent='Não foi possível carregar o app. Abra uma vez com internet para ele funcionar também sem rede.';return}
