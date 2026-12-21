@@ -254,8 +254,8 @@ button.al:hover{outline:2px solid var(--ac)}
     <div class="cx w4 c-com"><div class="cxh"><h3>Composição do rebanho</h3></div><div class="seg" id="coSeg"><button type="button" class="on" data-v="categoria">Categoria</button><button type="button" data-v="sexo">Sexo</button><button type="button" data-v="raca">Raça</button></div><div class="hb" id="coBar"></div><p class="gt" style="margin:16px 0 0"><b>Por faixa de peso</b></p><div class="hb" id="coPeso" style="margin-top:6px"></div><p class="chnota">Animais ativos. Toque em uma linha para ver a lista.</p></div>
     <div class="cx w8 c-des so-desp_ver"><div class="cxh"><h3>Despesas</h3><div class="cxf"><div class="seg" id="deSeg"><button type="button" data-v="mes">Este mês</button><button type="button" class="on" data-v="12">12 meses</button></div><a href="#despesas">Ver tudo →</a></div></div>
       <div class="dk" id="deK"></div>
-      <div class="ev2"><div><p class="gt"><b>Gastos por mês</b> <span id="deLeg"></span></p><div class="gf" id="deMes"></div></div><div><p class="gt"><b>Maiores gastos</b> <span>por descrição</span></p><div class="hb" id="deTop"></div></div></div>
-      <p class="chnota">Os maiores gastos juntam lançamentos com a mesma descrição. Custo por cabeça: gastos divididos pelos animais ativos hoje.</p></div>
+      <div class="ev2"><div><p class="gt"><b>Gastos por mês</b> <span id="deLeg"></span></p><div class="gf" id="deMes"></div></div><div><div class="gth"><p class="gt"><b>Maiores gastos</b></p><div class="seg sgp" id="dpSeg"><button type="button" class="on" data-v="cat">Categoria</button><button type="button" data-v="obs">Descrição</button></div></div><div class="hb" id="deTop"></div></div></div>
+      <p class="chnota">Custo por cabeça: gastos divididos pelos animais ativos hoje.</p></div>
     <div class="w4 lado">
       <div class="cx"><div class="cxh"><h3>Ganho recente</h3><div class="seg" id="gaSeg"><button type="button" class="on" data-v="menor">Menor</button><button type="button" data-v="maior">Maior</button></div></div><div class="piores" id="pPiores"></div></div>
       <div class="pl so-pesagem_lancar">
@@ -372,12 +372,14 @@ button.al:hover{outline:2px solid var(--ac)}
     <label>Valor (R$) *<input name="valor" type="number" step="0.01" min="0" inputmode="decimal" required></label>
     <label>Lote<input name="lote" list="dlLotes"></label>
     <label>Brinco<input name="brinco" list="dlBrincos"></label>
-    <label>Descrição<input name="obs" required placeholder="Ex.: sal mineral"></label>
+    <label>Descrição *<input name="obs" required placeholder="Ex.: sal mineral"></label>
+    <label id="dCatL"><span>Categoria *</span><select name="categoria"></select></label>
+    <label id="dCatN" hidden>Nova categoria *<input name="catNova" maxlength="40"></label>
     <div class="racoes full"><button class="pri" type="submit" id="dSalvar">Lançar</button><button type="button" id="dCancelar" hidden>Cancelar edição</button><button type="button" id="dExcluir" hidden>Excluir lançamento</button><span class="erro" id="dErro"></span></div>
   </form>
   <div class="cols2">
-    <div class="cx"><h3>Gastos por mês</h3><div class="bars" id="dBars"></div><h3>Gastos por lote</h3><div class="bars" id="dLotes"></div></div>
-    <div class="cx"><div class="bar" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><select id="dMes" aria-label="Mês"></select><input type="search" id="dQ" placeholder="Buscar descrição" aria-label="Buscar"></div><div id="dTab" class="scroll"></div></div>
+    <div class="cx"><h3>Gastos por mês</h3><div class="bars" id="dBars"></div><h3>Gastos por categoria</h3><div class="bars" id="dCats"></div><h3>Gastos por lote</h3><div class="bars" id="dLotes"></div></div>
+    <div class="cx"><div class="bar" style="grid-template-columns:repeat(3,minmax(0,1fr))"><select id="dMes" aria-label="Mês"></select><select id="dCat" aria-label="Categoria"></select><input type="search" class="q" id="dQ" placeholder="Buscar descrição" aria-label="Buscar"></div><div id="dTab" class="scroll"></div></div>
   </div>
 </section>
 
@@ -680,6 +682,9 @@ body:not(.p-desp_ver):not(.p-pesagem_lancar) .lado{grid-template-columns:minmax(
 nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{color:var(--ac)}
 #acTab td:first-child{min-width:190px}#acTab select{min-width:150px}
 .stack td.br::before{font-size:13px;font-weight:400}
+.gth{display:flex;justify-content:space-between;align-items:center;gap:8px}.gth .gt{margin:0}.sgp{padding:3px}.sgp button{min-height:28px;font-size:12px;padding:0 11px}
+.brow{grid-template-columns:minmax(90px,150px) minmax(0,1fr) 110px}
+#dTab .tag{margin-top:3px}
 /* cadastro em sequência */
 .ult{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ok-bg);color:var(--ok-tx);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:-12px}
 .ult button{min-height:38px;font-size:13px;background:transparent;border-color:currentColor;flex:none}
@@ -749,6 +754,7 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
  #acSeg{display:flex}#acSeg button{flex:1}
  .acb{white-space:normal}.acb button{margin:0 6px 6px 0;min-height:40px}
  .ajr{grid-template-columns:minmax(0,1fr)}.sg3{display:flex}.sg3 button{flex:1;padding:0 6px;font-size:12.5px}.sg3 button:first-child{flex:1.7}
+ .brow{grid-template-columns:104px minmax(0,1fr) 98px}.sgp button{min-height:34px}
  .edP{grid-template-columns:minmax(0,1fr)!important}
  /* ficha: cabeçalho e botão de salvar sempre à vista */
  #fa .acoes{position:sticky;bottom:0;background:var(--panel);margin-inline:-14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
