@@ -1,6 +1,7 @@
 /* Bov Control — app.js · Created by A.F. de Souza */
 'use strict';
 {
+const VERSAO_APP='22/12/2026 v4'; // data da publicação e número da versão: trocar a cada atualização, junto com o ?v= do app.js no fim do index.html (evita abrir a tela nova com o app.js antigo guardado)
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,10 +10,11 @@ const CATS=['MATRIZ','ENGORDA','MAMANDO','NOVILHA','BEZERRO(A)','RECRIA','TOURO'
 const RACAS=['Nelore','Girolando','Gir','Holandesa','Angus','Brahman','Senepol','Tabapuã','Jersey','Guzerá','Sindi','Mestiça'];
 const RTIPOS=['IATF','FIV','IA','Monta natural','Diagnóstico','Parto'];
 const RRES=['Pendente','Gestante','Não gestante','Vazia','Aborto','Nascido vivo','Natimorto'];
+const CATD=['Mão de obra','Encargos e impostos','Alimentação (ração e sal)','Veterinária','Pasto e arrendamento','Construção','Máquinas e combustível','Energia','Compra e frete de gado','Outros'],SEMC='Sem categoria';
 const VIAS=['Subcutânea','Intramuscular','Oral','Pour-on (dorso)','Intravenosa','Outra'];
 const NIV={admin:'Administrador',gerente:'Gerente',operador:'Operador',consulta:'Consulta'};
 let db=null,eu=null,fazendas=[],fazId=null,nivelAtual=null,meusNiveis={},perfis=[],acessosAll=[],maxU=8,ultCarga=0,
-  animais=[],despesas=[],PES=[],MOV=[],REP=[],LOTES=[],PASTOS=[],PMOV=[],MEDS=[],APL=[],ESTQ=[],
+  animais=[],despesas=[],PES=[],MOV=[],REP=[],LOTES=[],PASTOS=[],PMOV=[],MEDS=[],APL=[],ESTQ=[],CONTAS=[],METAS=[],
   byP={},byM={},byR={},byPM={},byA={},orig=null,erros=[],ultimoOk=null,fazenda='',cur=null,sortK='brinco',sortD=1,sel=new Set(),rEdit=null,dEdit=null,tab='painel',
   fila=[],semRede=!navigator.onLine,cacheMode=false,dadosTs=0,rtOk=false,NOMES={};
 
@@ -112,7 +114,8 @@ const eRede=e=>!e||e instanceof TypeError||(!e.code&&/fetch|network|Load failed|
 const DBCOLS={animais:['id','brinco','status','categoria','sexo','raca','mae','pai','nascimento','entrada','lote','pasto','pesoEntrada','valorCompra','origem','obs','dataVenda','valorVenda','fazenda'],
   pesagens:['id','aid','fazenda','data','peso','obs'],movs:['id','aid','fazenda','data','de','para','fazDe','fazPara','obs'],
   repro:['id','aid','fazenda','tipo','data','resultado','diag','touro','semen','doadora','previsao','obs'],
-  despesas:['id','fazenda','data','tipo','valor','lote','brinco','obs'],
+  despesas:['id','fazenda','data','tipo','valor','lote','brinco','obs','categoria'],
+  contas:['id','fazenda','descricao','valor','vencimento','categoria','lote','despesa'],metas:['id','fazenda','categoria','valor'],
   lotes:['id','fazenda','nome','obs'],pastos:['id','fazenda','nome','areaHa','forrageira','obs'],
   pasto_movs:['id','aid','fazenda','data','pastoDe','pastoPara','obs'],
   medicamentos:['id','fazenda','nome','principio','unidade','dosePadrao','obs'],
@@ -123,11 +126,11 @@ const REN={pesoEntrada:'peso_entrada',valorCompra:'valor_compra',dataVenda:'data
 const INV=Object.fromEntries(Object.entries(REN).map(([a,b])=>[b,a]));
 const NUMF=['peso','valor','pesoEntrada','valorCompra','valorVenda','areaHa','dosePadrao','dose','quantidade'];
 function toDb(t,o,upd){const r={};for(const k of DBCOLS[t]){if(!(k in o)||(upd&&k==='id'))continue;let v=o[k];if(v===''||v===undefined)v=null;r[REN[k]||k]=v}
-  if(upd&&['animais','repro','despesas'].includes(t))r.atualizado_em=new Date().toISOString();return r}
+  if(upd&&['animais','repro','despesas','contas','metas'].includes(t))r.atualizado_em=new Date().toISOString();return r}
 function fromDb(t,r){const o={id:r.id};for(const [k,v] of Object.entries(r)){if(k==='id')continue;const n=INV[k]||k;o[n]=v==null?'':(NUMF.includes(n)?Number(v):v)}
   o.criado=r.criado_em?Date.parse(r.criado_em):0;
   if(o.aid!==undefined){const a=animais.find(x=>x.id===o.aid);o.brinco=a?a.brinco:''}return o}
-const ARR={animais:[()=>animais,v=>{animais=v}],pesagens:[()=>PES,v=>{PES=v}],movs:[()=>MOV,v=>{MOV=v}],repro:[()=>REP,v=>{REP=v}],despesas:[()=>despesas,v=>{despesas=v}],
+const ARR={animais:[()=>animais,v=>{animais=v}],pesagens:[()=>PES,v=>{PES=v}],movs:[()=>MOV,v=>{MOV=v}],repro:[()=>REP,v=>{REP=v}],despesas:[()=>despesas,v=>{despesas=v}],contas:[()=>CONTAS,v=>{CONTAS=v}],metas:[()=>METAS,v=>{METAS=v}],
   lotes:[()=>LOTES,v=>{LOTES=v}],pastos:[()=>PASTOS,v=>{PASTOS=v}],pasto_movs:[()=>PMOV,v=>{PMOV=v}],medicamentos:[()=>MEDS,v=>{MEDS=v}],aplicacoes:[()=>APL,v=>{APL=v}],estoque_movs:[()=>ESTQ,v=>{ESTQ=v}]};
 const FILHOS=['pesagens','movs','repro','pasto_movs','aplicacoes'];
 
@@ -141,6 +144,7 @@ function poe(t,o){const [g,s]=ARR[t];const L=g().slice(),i=L.findIndex(x=>x.id==
   agenda()}
 function tira(t,id){const [g,s]=ARR[t];s(g().filter(x=>x.id!==id));
   if(t==='animais')for(const f of FILHOS)ARR[f][1](ARR[f][0]().filter(x=>x.aid!==id));
+  if(t==='despesas')CONTAS=CONTAS.map(c=>c.despesa===id?{...c,despesa:''}:c); // o banco faz o mesmo: a conta volta a ficar pendente
   if(t==='aplicacoes')ESTQ=ESTQ.filter(x=>x.aplicacao!==id);
   agenda()}
 function sintEstq(a){ESTQ=ESTQ.filter(x=>x.id!=='loc-'+a.id);
@@ -163,7 +167,8 @@ const opUpd=(t,id,o,label)=>({op:'upd',t,id,o,label});
 const opDel=(t,id,label)=>({op:'del',t,id,label});
 const opMover=(p,label)=>({op:'mover',p:{mov_id:uid(),pmov_id:uid(),data:hoje(),...p},label});
 const opRpc=(fn,args,label)=>({op:'rpc',fn,args,label});
-const RPCLOCAL={renomear_lote:a=>{const l=LOTES.find(x=>x.id===a.p_id);if(!l)return;const de=l.nome,para=a.p_nome.trim();poe('lotes',{...l,nome:para});for(const x of animais.filter(x=>x.lote===de))poe('animais',{...x,lote:para})}};
+const RPCLOCAL={pagar_conta:a=>{const c=CONTAS.find(x=>x.id===a.p_id);if(!c)return;poe('despesas',{id:a.p_despesa,fazenda:fazId,data:a.p_data,tipo:'Gasto',valor:a.p_valor,lote:c.lote||'',brinco:'',obs:c.descricao,categoria:c.categoria,criado:Date.now(),criadoPor:eu&&eu.id});poe('contas',{...c,despesa:a.p_despesa})},
+  renomear_lote:a=>{const l=LOTES.find(x=>x.id===a.p_id);if(!l)return;const de=l.nome,para=a.p_nome.trim();poe('lotes',{...l,nome:para});for(const x of animais.filter(x=>x.lote===de))poe('animais',{...x,lote:para})}};
 function moverLocal(p){const a=animais.find(x=>x.id===p.animal);if(!a)return;
   if(p.fazenda&&p.fazenda!==a.fazenda){tira('animais',a.id);return}
   const nl='lote' in p?(p.lote||''):a.lote,np='pasto' in p?(p.pasto||''):(a.pasto||'');
@@ -622,7 +627,7 @@ function abreEstoque(id){const m=MEDS.find(x=>x.id===id);if(!m)return;gmCtx={med
 async function salvaEstoque(f){const m=MEDS.find(x=>x.id===gmCtx.med);if(!m)return;const q=+f.qtd.value,t=f.tipo.value;if(!(q>0)){msg('Informe a quantidade.');return}
   const quantidade=t==='Compra'||t==='Ajuste+'?q:-q,motivo=t==='Compra'?'Compra':t==='Perda'?'Perda':'Ajuste',ops=[];let despesa='';
   const valor=t==='Compra'&&tem('desp_editar')?+f.valor.value:0;
-  if(valor>0){const d=opIns('despesas',{data:f.data.value,tipo:'Gasto',valor,lote:'',brinco:'',obs:`Veterinária: compra de ${m.nome} (${fQ(q)} ${m.unidade})`},'Despesa da compra de '+m.nome);ops.push(d);despesa=d.o.id}
+  if(valor>0){const d=opIns('despesas',{data:f.data.value,tipo:'Gasto',valor,lote:'',brinco:'',categoria:'Veterinária',obs:`Veterinária: compra de ${m.nome} (${fQ(q)} ${m.unidade})`},'Despesa da compra de '+m.nome);ops.push(d);despesa=d.o.id}
   ops.push(opIns('estoque_movs',{medicamento:m.id,data:f.data.value,quantidade,motivo,despesa,obs:f.obs.value.trim()},'Estoque de '+m.nome));
   await enfileira(ops);fechaGm();msg(`${motivo} lançada: ${quantidade>0?'+':''}${fQ(quantidade)} ${m.unidade}`+(valor?' · despesa de '+fR(valor)+' lançada':''))}
 function abreMovs(id){const m=MEDS.find(x=>x.id===id);if(!m)return;gmCtx={med:id};
@@ -665,7 +670,7 @@ $('#vmF').addEventListener('submit',async e=>{e.preventDefault();const f=e.targe
   if(vmTipo==='Medicamento'&&(!med||!(dose>0))){er.textContent='Escolha o medicamento e a dose por animal.';return}
   if(vmTipo==='Procedimento'&&!proc){er.textContent='Informe o procedimento.';return}
   const ops=[],custo=vmTipo==='Procedimento'&&tem('desp_editar')?+f.custo.value:0;let despesa='';
-  if(custo>0){const d=opIns('despesas',{data:f.data.value,tipo:'Gasto',valor:custo,lote:vmAlvo==='lote'?f.lote.value:'',brinco:A.length===1?A[0].brinco:'',obs:`Veterinária: ${proc} (${A.length} ${A.length===1?'animal':'animais'})`},'Despesa: '+proc);ops.push(d);despesa=d.o.id}
+  if(custo>0){const d=opIns('despesas',{data:f.data.value,tipo:'Gasto',valor:custo,lote:vmAlvo==='lote'?f.lote.value:'',brinco:A.length===1?A[0].brinco:'',categoria:'Veterinária',obs:`Veterinária: ${proc} (${A.length} ${A.length===1?'animal':'animais'})`},'Despesa: '+proc);ops.push(d);despesa=d.o.id}
   for(const a of A)ops.push(opIns('aplicacoes',{aid:a.id,data:f.data.value,tipo:vmTipo,medicamento:vmTipo==='Medicamento'?med:'',dose:vmTipo==='Medicamento'?dose:'',via:vmTipo==='Medicamento'?f.via.value:'',procedimento:vmTipo==='Procedimento'?proc:'',responsavel:f.responsavel.value.trim(),obs:f.obs.value.trim(),despesa},(vmTipo==='Medicamento'?nomeMed(med):proc)+' no '+a.brinco));
   await enfileira(ops);vmFecha();msg(`${vmTipo==='Medicamento'?nomeMed(med):proc} registrado em ${A.length} ${A.length===1?'animal':'animais'}`+(custo?' · despesa de '+fR(custo)+' lançada':'')+'.')});
 
@@ -708,35 +713,152 @@ rf.addEventListener('submit',async e=>{
 
 /* ---------- despesas ---------- */
 const df=$('#df');
-function dReset(){dEdit=null;df.reset();df.data.value=hoje();$('#dSalvar').textContent='Lançar';$('#dCancelar').hidden=true;$('#dExcluir').hidden=true;desarmar($('#dExcluir'),'Excluir lançamento');$('#dErro').textContent=''}
-function renderDesp(){
-  const G=despesas.filter(d=>d.tipo!=='Receita'),Rc=despesas.filter(d=>d.tipo==='Receita');
-  const meses=uniq(despesas.map(d=>String(d.data).slice(0,7))).reverse();
-  const mv=$('#dMes').value;$('#dMes').innerHTML=opts(meses.map(mesN),'Todos os meses');[...$('#dMes').options].forEach((o,i)=>{if(i)o.value=meses[i-1]});$('#dMes').value=meses.includes(mv)?mv:'';
-  const tot=G.reduce((t,d)=>t+ +d.valor,0),mA=hoje().slice(0,7),tm=G.filter(d=>String(d.data).startsWith(mA)).reduce((t,d)=>t+ +d.valor,0);
-  const porMes={};for(const d of G){const m=String(d.data).slice(0,7);porMes[m]=(porMes[m]||0)+ +d.valor}
-  const nA=ativos().length;
-  $('#dKpi').innerHTML=`<div class="hl"><b>${fR(tot)}</b><span>total de gastos</span></div><div><b>${fR(tm)}</b><span>gastos neste mês</span></div><div><b>${fR(Object.keys(porMes).length?tot/Object.keys(porMes).length:0)}</b><span>média por mês</span></div><div><b>${nA?fR(tot/nA):'—'}</b><span>gasto por animal ativo</span></div>`+(Rc.length?`<div><b>${fR(Rc.reduce((t,d)=>t+ +d.valor,0))}</b><span>receitas lançadas</span></div>`:'');
-  const mx=Math.max(1,...Object.values(porMes));
-  $('#dBars').innerHTML=Object.keys(porMes).sort().map(m=>`<div class="brow${m===mA?' cur':''}"><span>${mesN(m)}</span><i style="width:${porMes[m]/mx*100}%"></i><span class="num">${fR(porMes[m])}</span></div>`).join('')||'<p class="mute">Nada lançado.</p>';
-  const pl={};for(const d of G){const l=d.lote||'Geral (sem lote)';pl[l]=(pl[l]||0)+ +d.valor}const ml=Math.max(1,...Object.values(pl));
-  $('#dLotes').innerHTML=Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="brow"><span>${esc(l)}</span><i style="width:${v/ml*100}%"></i><span class="num">${fR(v)}</span></div>`).join('');
-  const q=$('#dQ').value.trim().toLowerCase(),m=$('#dMes').value;
-  const L=despesas.filter(d=>(!m||String(d.data).startsWith(m))&&(!q||[d.obs,d.lote,d.brinco].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>String(b.data).localeCompare(String(a.data))||(b.criado||0)-(a.criado||0));
-  const sub=L.reduce((t,d)=>t+(d.tipo==='Receita'?-1:1)*d.valor,0);
-  $('#dTab').innerHTML=L.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Lote</th><th class="num">Valor</th></tr></thead><tbody>${L.map(d=>`<tr data-id="${esc(d.id)}"><td>${fD(d.data)}</td><td>${esc(d.obs)}${d.brinco?' <span class="mute">· brinco '+esc(d.brinco)+'</span>':''}${d.criadoPor?'<br><small class="mute">por '+esc(quem(d.criadoPor))+'</small>':''}</td><td>${esc(d.lote)}</td><td class="num ${d.tipo==='Receita'?'pos':''}">${d.tipo==='Receita'?'+ ':''}${fR(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3"><b>${L.length} lançamentos</b></td><td class="num"><b>${fR(sub)}</b></td></tr></tfoot></table>`:'<div class="vazio"><b>Nenhum lançamento</b></div>';
-}
-for(const id of ['#dMes','#dQ'])$(id).addEventListener('input',renderDesp);
-$('#dTab').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr||!tem('desp_editar'))return;const d=despesas.find(x=>x.id===tr.dataset.id);if(!d)return;dEdit=d.id;
-  for(const k of ['data','tipo','valor','lote','brinco','obs'])df[k].value=d[k]??'';$('#dSalvar').textContent='Salvar alteração';$('#dCancelar').hidden=false;$('#dExcluir').hidden=false;mostraForm(df)});
-$('#dCancelar').addEventListener('click',dReset);
-$('#dExcluir').addEventListener('click',async()=>{const b=$('#dExcluir');if(!b.classList.contains('armado')){armar(b,'Confirmar exclusão');return}if(!dEdit)return;
-  await enfileira(opDel('despesas',dEdit,'Exclusão de despesa'));msg('Lançamento excluído.');dReset()});
+let dPer='mes',dRef=hoje().slice(0,7),dFil='',dAgr='cat',dCt=null; // dCt: conta a pagar em edição
+/* cor e ícone fixos de cada categoria (a cor não muda com a posição na lista); as demais ficam em cinza */
+const CATI={'Mão de obra':[1,'<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.8-3.600 3.600-5.500 7-5.500s6.200 1.900 7 5.500"/>'],'Encargos e impostos':[2,'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],'Alimentação (ração e sal)':[3,'<path d="M12 21V9"/><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6zM12 10c0-4 2-6 6-6 0 4-2 6-6 6z"/>'],
+  'Veterinária':[4,'<path d="M10 4h4v5h5v4h-5v5h-4v-5H5V9h5z"/>'],'Pasto e arrendamento':[5,'<path d="M3 20h18M5 20c0-5-1-8-2-10M9 20c0-7 1-11 3-15M14 20c0-6 2-9 5-12"/>'],'Construção':[6,'<path d="M4 20V10l8-6 8 6v10zM10 20v-6h4v6"/>'],'Máquinas e combustível':[7,'<circle cx="7" cy="17" r="3"/><circle cx="18" cy="18" r="2"/><path d="M10 17h6M4 14V7h7l2 6h6v3"/>'],
+  'Energia':[8,'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'],'Compra e frete de gado':[0,'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>']};
+const icat=(c,rec)=>{const [n,p]=rec?['r','<path d="M12 19V5M6 11l6-6 6 6"/>']:CATI[c]||[0,'<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>'];return `<span class="ci" style="--c:${rec?'var(--bom)':`var(--c${n})`}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></span>`};
+const corCat=c=>`var(--c${(CATI[c]||[0])[0]})`;
+const catsDesp=()=>[...CATD.filter(c=>c!=='Outros'),...uniq([...despesas,...CONTAS,...METAS].map(d=>d.categoria)).filter(c=>!CATD.includes(c)),'Outros'];
+const ehGasto=d=>d.tipo!=='Receita',somaV=L=>L.reduce((t,d)=>t+ +d.valor,0);
+
+/* ----- formulário: gasto, receita ou conta a pagar ----- */
+function dCatOpts(v){const L=catsDesp();df.categoria.innerHTML=opts(L,'Escolha…')+'<option value="__nova">+ Nova categoria…</option>';df.categoria.value=v||'';df.catNova.value='';dCatUi()}
+function dCatUi(){const n=df.categoria.value==='__nova',t=df.tipo.value,g=t!=='Receita',c=t==='Conta';$('#dCatN').hidden=!n;$('#dCatT').textContent=g?'Categoria *':'Categoria (opcional)';
+  $('#dCatG').innerHTML=[...catsDesp(),'__nova'].map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${df.categoria.value===k}">${k==='__nova'?'<span class="ci" style="--c:var(--ac)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Nova categoria':icat(k)+esc(k)}</button>`).join('');
+  $('#dDataL span').textContent=c?'Vencimento *':'Data *';$('#dBriL').hidden=c;$('#dNota').textContent=c?'A conta só entra nos gastos quando você tocar em Pagar.':'';setSeg('#dTipo',t)}
+$('#dCatG').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;df.categoria.value=df.categoria.value===c&&df.tipo.value==='Receita'?'':c;$('#dErro').textContent='';dCatUi();
+  if(c==='__nova')df.catNova.focus();else{const n=[...$$('#dCatG button')].find(x=>x.dataset.c===c);if(n)n.focus({preventScroll:true})}});
+const faltaCat=()=>{$('#dErro').textContent='Escolha a categoria.';$('#dCatB').scrollIntoView({behavior:'smooth',block:'center'})};
+/* janela para classificar de uma vez os gastos sem categoria: escolheu, salvou */
+function abreSemCat(){const L=despesas.filter(d=>ehGasto(d)&&!d.categoria).sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(!L.length)return;gmCtx={semcat:true};const ed=tem('desp_editar');
+  abreGm('Gastos sem categoria',ed?'Escolha a categoria de cada um. Salva na hora.':'',`<div>${L.map(d=>`<div class="sc" data-id="${esc(d.id)}"><span><b>${esc(d.obs||'Sem descrição')}</b><small>${fD(d.data)}${d.lote?' · lote '+esc(d.lote):''}</small></span><span class="num">${fR(d.valor)}</span>${ed?`<select aria-label="Categoria de ${esc(d.obs)}">${opts(catsDesp(),'Escolher categoria…')}</select>`:''}</div>`).join('')}</div>${ed?'<p class="mute" style="margin:0;font-size:13px">Para criar uma categoria nova, toque no lançamento no Extrato e escolha “Nova categoria”.</p>':''}`)}
+$('#gmB').addEventListener('change',async e=>{if(!gmCtx||!gmCtx.semcat)return;const l=e.target.closest('.sc'),d=l&&despesas.find(x=>x.id===l.dataset.id);if(!d||!tem('desp_editar'))return;const c=e.target.value;if(!c&&!d.categoria)return;
+  await enfileira(opUpd('despesas',d.id,{categoria:c},'Categoria de "'+d.obs+'"'));l.classList.toggle('feito',!!c);
+  const n=$$('#gmB .sc:not(.feito)').length;$('#gmS').textContent=n?`${n===1?'Falta 1':'Faltam '+n}. Salva na hora.`:'Tudo classificado. Pode fechar.'});
+$('#dTipo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.disabled)return;df.tipo.value=b.dataset.v;dCatUi()});
+function dReset(){dEdit=dCt=null;df.reset();df.tipo.value='Gasto';dCatOpts();df.data.value=hoje();$('#dExcluir').hidden=true;desarmar($('#dExcluir'),'Excluir');$('#dErro').textContent=''}
+function abreDesp(tipo,reg){if(!tem('desp_editar'))return;dReset();df.tipo.value=tipo;const c=tipo==='Conta';
+  if(reg){if(c)dCt=reg.id;else dEdit=reg.id;df.data.value=c?reg.vencimento:reg.data;df.obs.value=c?reg.descricao:reg.obs||'';for(const k of ['valor','lote','brinco'])df[k].value=reg[k]??''}
+  dCatOpts(reg?reg.categoria:'');df.classList.toggle('edita',!!reg);df.classList.toggle('semcat',!!reg&&!reg.categoria&&tipo==='Gasto');if(df.classList.contains('semcat'))$('#dCatT').textContent='Falta a categoria: toque em uma e salve';df.scrollTop=0;$('#dm').scrollTop=0;for(const b of $$('#dTipo button'))b.disabled=!!reg&&(c?b.dataset.v!=='Conta':b.dataset.v==='Conta');
+  $('#dmT').textContent=reg?(c?'Conta a pagar':'Editar lançamento'):'Novo lançamento';$('#dmS').textContent=reg&&reg.criadoPor?'Lançado por '+quem(reg.criadoPor):fazenda;
+  $('#dSalvar').textContent=reg?'Salvar alteração':'Salvar';$('#dExcluir').hidden=!reg;$('#dExcluir').textContent=c?'Excluir conta':'Excluir lançamento';
+  if(reg&&!c&&CONTAS.some(x=>x.despesa===reg.id))$('#dNota').textContent='Este gasto é o pagamento de uma conta. Se for excluído, a conta volta a ficar pendente.';
+  $('#dm').classList.add('on');document.body.style.overflow='hidden';if(!reg)setTimeout(()=>df.valor.focus(),60)}
+function dmFecha(){$('#dm').classList.remove('on');document.body.style.overflow='';dReset()}
+$('#dmFechar').addEventListener('click',dmFecha);
+$('#v-despesas').addEventListener('click',e=>{const b=e.target.closest('[data-novo]');if(b)abreDesp(b.dataset.novo)});
+$('#dExcluir').addEventListener('click',async()=>{const b=$('#dExcluir');if(!b.classList.contains('armado')){armar(b,'Toque de novo para excluir');return}
+  if(dCt)await enfileira(opDel('contas',dCt,'Exclusão de conta a pagar'));else if(dEdit)await enfileira(opDel('despesas',dEdit,'Exclusão de despesa'));else return;
+  msg(dCt?'Conta excluída.':'Lançamento excluído.');dmFecha()});
 df.addEventListener('submit',async e=>{
-  e.preventDefault();const d={};for(const k of ['data','tipo','lote','brinco','obs'])d[k]=df[k].value.trim();d.valor=Number(df.valor.value);
-  if(!(d.valor>0)){$('#dErro').textContent='Informe um valor.';return}
-  const id=dEdit;await enfileira(id?opUpd('despesas',id,d,'Despesa "'+d.obs+'"'):opIns('despesas',d,'Despesa "'+d.obs+'"'));msg(id?'Lançamento alterado.':'Lançamento salvo.');dReset();
-});
+  e.preventDefault();const t=df.tipo.value,v=Number(df.valor.value),tx=k=>df[k].value.trim();
+  if(!(v>0)){$('#dErro').textContent='Informe um valor.';return}
+  if(!tx('obs')){$('#dErro').textContent='Informe a descrição.';return}
+  let c=df.categoria.value;if(c==='__nova'){const n=df.catNova.value.trim().replace(/\s+/g,' ');if(!n){$('#dErro').textContent='Informe o nome da nova categoria.';return}c=catsDesp().find(x=>reduz(x)===reduz(n))||n}
+  if(!c&&t!=='Receita'){faltaCat();return}
+  if(t==='Conta'){const d={descricao:tx('obs'),valor:v,vencimento:df.data.value,categoria:c,lote:tx('lote')},id=dCt;
+    await enfileira(id?opUpd('contas',id,d,'Conta "'+d.descricao+'"'):opIns('contas',{...d,despesa:''},'Conta "'+d.descricao+'"'));msg(id?'Conta alterada.':'Conta a pagar salva.')}
+  else{const d={data:df.data.value,tipo:t,lote:tx('lote'),brinco:tx('brinco'),obs:tx('obs'),valor:v,categoria:c},id=dEdit;
+    await enfileira(id?opUpd('despesas',id,d,(t==='Receita'?'Receita "':'Despesa "')+d.obs+'"'):opIns('despesas',d,(t==='Receita'?'Receita "':'Despesa "')+d.obs+'"'));msg(id?'Lançamento alterado.':'Lançamento salvo.');
+    if(!id&&dPer!=='tudo'){dRef=d.data.slice(0,7);renderDesp()}}
+  dmFecha()});
+
+/* ----- tela ----- */
+const dNoPer=(d,per,ref)=>per==='tudo'||String(d.data).startsWith(per==='ano'?ref.slice(0,4):ref);
+/* período anterior; no mês (ou ano) em andamento compara só até o mesmo dia, para não comparar parte com inteiro */
+function dComp(){if(dPer==='tudo')return null;const h=hoje(),atual=dPer==='mes'?dRef===h.slice(0,7):dRef.slice(0,4)===h.slice(0,4),
+    ref=dPer==='mes'?mesAdd(dRef,-1):(+dRef.slice(0,4)-1)+dRef.slice(4),lim=dPer==='mes'?h.slice(8):h.slice(5),parte=d=>dPer==='mes'?String(d.data).slice(8,10):String(d.data).slice(5,10);
+  const nm=dPer==='mes'?mesN(ref).slice(0,3):ref.slice(0,4);
+  return {A:despesas.filter(d=>dNoPer(d,dPer,ref)&&(!atual||parte(d)<=lim)),B:despesas.filter(d=>dNoPer(d,dPer,dRef)&&(!atual||parte(d)<=lim)),txt:atual?(dPer==='mes'?`1 a ${+h.slice(8)} de ${nm}`:`${nm} até ${fD(h).slice(0,5)}`):nm}}
+const varia=(b,a)=>{if(!a)return b?'<span class="var">novo</span>':'';const p=(b-a)/a*100;if(Math.abs(p)<.5)return '<span class="var">igual</span>';return `<span class="var ${p>0?'mais':'menos'}">${p>0?'▲':'▼'} ${fN(Math.abs(p))}%</span>`};
+const venc=c=>{const n=dias(hoje(),c.vencimento);return n<0?`<small class="neg">Venceu há ${-n} ${n===-1?'dia':'dias'} (${fD(c.vencimento).slice(0,5)})</small>`:n===0?'<small class="neg">Vence hoje</small>':n===1?'<small class="neg">Vence amanhã</small>':`<small${n<=AVISO_CONTA?' class="neg"':''}>Vence em ${n} dias (${fD(c.vencimento)})</small>`};
+function renderDesp(){
+  const h=hoje(),mA=h.slice(0,7),L0=despesas.filter(d=>dNoPer(d,dPer,dRef)),G=L0.filter(ehGasto),R=L0.filter(d=>!ehGasto(d)),tg=somaV(G),tr=somaV(R),cp=dComp(),ed=tem('desp_editar');
+  $('#dTit').textContent=dPer==='mes'?`${MESES[+dRef.slice(5)-1]} ${dRef.slice(0,4)}`:dPer==='ano'?dRef.slice(0,4):'Todo o período';$('#dAnt').style.visibility=$('#dProx').style.visibility=dPer==='tudo'?'hidden':'';
+  // resumo
+  const nA=ativos().length,ab=contasAb(),gMes={};for(const d of despesas.filter(ehGasto)){const m=String(d.data).slice(0,7);gMes[m]=(gMes[m]||0)+ +d.valor}
+  const nm=Object.keys(gMes).length,med=nm?somaV(despesas.filter(ehGasto))/nm:0,s=tr-tg,gb=cp?somaV(cp.B.filter(ehGasto)):0,ga=cp?somaV(cp.A.filter(ehGasto)):0;
+  $('#dRes').innerHTML=`<div class="sal"><span>Saldo ${dPer==='mes'?'do mês':dPer==='ano'?'do ano':'geral'}</span><b>${s<0?'− ':''}${fR(Math.abs(s))}</b><div class="es"><div class="e"><span>▲ Receitas</span><b>${fR(tr)}</b></div><div class="s"><span>▼ Gastos</span><b>${fR(tg)}</b></div></div></div>`+
+    (cp?`<div><span>Variação dos gastos</span><b>${ga?`${gb>=ga?'+':'−'} ${fR(Math.abs(gb-ga))}`:'—'}</b><small>${ga?varia(gb,ga)+` ante ${fR(ga)} (${cp.txt})`:`sem gastos em ${cp.txt}`}</small></div>`:`<div><span>Lançamentos</span><b>${fN(L0.length)}</b><small>${fN(G.length)} gastos · ${fN(R.length)} receitas</small></div>`)+
+    `<div><span>Gasto por cabeça</span><b>${nA?fR(tg/nA):'—'}</b><small>${fN(nA)} animais ativos hoje</small></div>`+
+    `<div><span>Média de gastos por mês</span><b>${fR(med)}</b><small>${nm} ${nm===1?'mês com gastos':'meses com gastos'}</small></div>`;
+  // categorias ou lotes
+  const ch=d=>dAgr==='cat'?d.categoria||SEMC:d.lote||'Geral (sem lote)',junta=L=>{const o={};for(const d of L)(o[ch(d)]=o[ch(d)]||[]).push(d);return o},g=junta(G),gB=cp?junta(cp.B.filter(ehGasto)):{},gA=cp?junta(cp.A.filter(ehGasto)):{};
+  const metas=dAgr==='cat'&&dPer==='mes'?Object.fromEntries(METAS.map(m=>[m.categoria,+m.valor])):{};
+  const ks=[...new Set([...Object.keys(g),...Object.keys(metas)])].map(k=>[k,somaV(g[k]||[]),(g[k]||[]).length]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ks.map(k=>k[1]));
+  const ord=dAgr==='cat'?[...CATD,...ks.map(k=>k[0]).filter(k=>!CATD.includes(k))]:[];
+  $('#dFita').hidden=dAgr!=='cat'||!tg;$('#dFita').style.display=$('#dFita').hidden?'none':'';$('#dFita').innerHTML=ord.map(c=>[c,(ks.find(k=>k[0]===c)||[])[1]]).filter(x=>x[1]).map(([c,v])=>`<i style="flex:${v};background:${corCat(c)}" title="${esc(c)}: ${fR(v)} (${fN(v/tg*100)}%)"></i>`).join('');
+  $('#dCats').innerHTML=ks.length?ks.map(([k,v,n])=>{const mt=metas[k],pm=mt?v/mt*100:0,vr=cp?varia(somaV(gB[k]||[]),somaV(gA[k]||[])):'';
+    return `<button type="button" class="dci" data-k="${esc(k)}" style="--c:${dAgr==='cat'?corCat(k):'var(--gr)'}">${dAgr==='cat'?icat(k):`<span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11"/></svg></span>`}<span class="nm">${esc(k)}<small>${n} ${n===1?'lançamento':'lançamentos'}</small></span><span class="vl">${fR(v)}<small>${tg?fN(v/tg*100)+'%':''} ${vr}</small></span><span class="tr"><i style="width:${mt?Math.min(100,pm):v/mx*100}%${mt&&pm>100?';background:var(--erro)':''}"></i></span>${mt?`<span class="mt ${pm>100?'neg':''}">${pm>100?`⚠ Passou ${fR(v-mt)} da meta de ${fR(mt)}`:`${fN(pm)}% da meta de ${fR(mt)} · restam ${fR(mt-v)}`}</span>`:''}</button>`}).join('')+(cp?`<p class="chnota">▲ ▼ comparado a ${cp.txt}.${dPer==='mes'?'':' '+(temCM?'As metas aparecem na visão por mês.':'')+''}</p>`:''):'<div class="vazio"><b>Nenhum gasto</b>Nada lançado neste período.</div>';
+  // contas a pagar
+  document.body.classList.toggle('sem-cm',!temCM);
+  $('#dContas').innerHTML=`<div class="cxh"><h3>Contas a pagar</h3>${ab.length?`<b class="num">${fR(somaV(ab))}</b>`:''}</div>`+(ab.length?ab.map(c=>`<div class="lk" data-id="${esc(c.id)}">${icat(c.categoria)}<button type="button" class="cor" ${ed?'':'disabled'} data-ct="1"><b>${esc(c.descricao)}</b>${venc(c)}</button><span class="num">${fR(c.valor)}</span>${ed?'<button type="button" class="pg1" data-pg="1">Pagar</button>':''}</div>`).join(''):`<p class="mute" style="margin:0;font-size:14px">Nenhuma conta pendente.${ed?' Toque em “+ Conta a pagar” para ser avisado antes do vencimento.':''}</p>`);
+  // mês a mês: 12 meses até o período escolhido
+  const fim=dPer==="mes"?(dRef>mA||mesAdd(dRef,11)<mA?dRef:mA):dPer==='ano'?dRef.slice(0,4)+'-12':mA,M=Array.from({length:12},(_,i)=>mesAdd(fim,i-11)),rM={};for(const d of despesas)if(!ehGasto(d)){const m=String(d.data).slice(0,7);rM[m]=(rM[m]||0)+ +d.valor}
+  const tR=M.some(m=>rM[m]);$('#dLeg').innerHTML=tR?'<i style="background:var(--gr2)"></i>receitas<i style="background:var(--gr)"></i>gastos':'gastos · 12 meses';
+  grafico($('#dGraf'),{tipo:'coluna',semRot:tR,vazio:'Nada lançado nestes 12 meses.',f:v=>v>=1000?fN(v/1000,1)+' mil':fN(v),fy:v=>v>=1000?fN(v/1000)+' mil':fN(v),d:M.map(m=>({r:m,v:gMes[m]||null,v2:tR?rM[m]||null:null,tip:'Gastos: '+fR(gMes[m]||0)+(tR?'<br>Receitas: '+fR(rM[m]||0):'')}))});
+  // extrato
+  const cv=$('#dCat').value,cl=[...catsDesp().filter(c=>L0.some(d=>d.categoria===c)),...(G.some(d=>!d.categoria)?[SEMC]:[])];$('#dCat').innerHTML=opts(cl,'Todas as categorias');$('#dCat').value=cl.includes(cv)?cv:'';
+  const q=reduz($('#dQ').value),ct=$('#dCat').value;setSeg('#dFil',dFil);
+  const L=L0.filter(d=>(!dFil||(dFil==='Receita')===!ehGasto(d))&&(!ct||(ct===SEMC?!d.categoria&&ehGasto(d):d.categoria===ct))&&(!q||[d.obs,d.lote,d.brinco,d.categoria].some(v=>reduz(v).includes(q)))).sort((a,b)=>String(b.data).localeCompare(String(a.data))||(b.criado||0)-(a.criado||0));
+  const porDia={};for(const d of L)(porDia[d.data]=porDia[d.data]||[]).push(d);const sinal=v=>(v<0?'− ':v>0?'+ ':'')+fR(Math.abs(v)),liq=L=>L.reduce((t,d)=>t+(ehGasto(d)?-1:1)*d.valor,0),tag=ed?'button':'div';
+  $('#dTab').innerHTML=L.length?Object.entries(porDia).map(([d,I])=>{const [y,m,k]=d.split('-').map(Number);return `<div class="dia"><span>${d===h?'Hoje':d===addD(h,-1)?'Ontem':DIAS[new Date(y,m-1,k).getDay()]}, ${fD(d)}</span><span class="num">${sinal(liq(I))}</span></div>`+I.map(d=>`<${tag} ${ed?'type="button"':''} class="lx" data-id="${esc(d.id)}">${icat(d.categoria,!ehGasto(d))}<span><b>${esc(d.obs||'Sem descrição')}</b>${d.categoria||!ehGasto(d)?`<small>${esc(d.categoria||'Receita')}</small>`:`<span class="tag Pendente">Sem categoria${ed?' · toque para escolher':''}</span>`}<small>${[d.lote&&'lote '+d.lote,d.brinco&&'brinco '+d.brinco,d.criadoPor&&'por '+quem(d.criadoPor)].filter(Boolean).map(t=>' · '+esc(t)).join('')}</small></span><span class="num ${ehGasto(d)?'':'pos'}">${ehGasto(d)?'−':'+'} ${fR(d.valor)}</span></${tag}>`).join('')}).join('')+`<div class="dia" style="border:0"><span>${L.length} ${L.length===1?'lançamento':'lançamentos'}</span><span class="num">${sinal(liq(L))}</span></div>`:'<div class="vazio"><b>Nenhum lançamento</b>Mude o período ou os filtros.</div>';
+}
+for(const id of ['#dQ','#dCat'])$(id).addEventListener('input',renderDesp);
+const dAnda=n=>{dRef=mesAdd(dRef,dPer==='ano'?12*n:n);renderDesp()};
+$('#dAnt').addEventListener('click',()=>dAnda(-1));$('#dProx').addEventListener('click',()=>dAnda(1));
+for(const [id,f] of [['#dPer',v=>{dPer=v}],['#dFil',v=>{dFil=v}],['#dAgr',v=>{dAgr=v}]])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;setSeg(id,b.dataset.v);f(b.dataset.v);renderDesp()});
+$('#dCats').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;dFil='Gasto';
+  if(dAgr==='cat'){$('#dQ').value='';$('#dCat').value=k}else{$('#dCat').value='';$('#dQ').value=k.startsWith('Geral (')?'':k}renderDesp();$('#dExt').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#dTab').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const d=despesas.find(x=>x.id===b.dataset.id);if(d)abreDesp(ehGasto(d)?'Gasto':'Receita',d)});
+$('#dContas').addEventListener('click',e=>{const l=e.target.closest('[data-id]');if(!l||!tem('desp_editar'))return;const c=CONTAS.find(x=>x.id===l.dataset.id);if(!c)return;
+  if(e.target.closest('[data-ct]')){abreDesp('Conta',c);return}
+  if(!e.target.closest('[data-pg]'))return;gmCtx={pagar:c.id};
+  abreGm('Pagar conta',c.descricao,`<form id="pgF" class="pform"><div class="g2"><label>Valor pago (R$) *<input name="valor" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${esc(c.valor)}"></label><label>Data do pagamento *<input name="data" type="date" required value="${hoje()}"></label></div><p class="mute" style="margin:0;font-size:13px">Ao confirmar, o pagamento entra nos gastos em ${esc(c.categoria)}.</p><button type="submit" class="pri">Confirmar pagamento</button></form>`)});
+/* metas: limite de gasto por mês, igual em todos os meses */
+$('#dMetas').addEventListener('click',()=>{if(!tem('desp_editar'))return;gmCtx={metas:true};const mA=hoje().slice(0,7),G=despesas.filter(ehGasto),nm=Math.max(1,new Set(G.map(d=>String(d.data).slice(0,7))).size);
+  abreGm('Metas de gasto','Limite por mês em cada categoria. Deixe em branco para não ter meta.',`<form id="mtF" class="pform">${catsDesp().map(c=>{const m=METAS.find(x=>x.categoria===c),t=somaV(G.filter(d=>d.categoria===c));return `<label class="mtl"><span>${esc(c)}<small>${t?'média de '+fR(t/nm)+' por mês':'sem gastos até agora'}</small></span><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="sem meta" data-c="${esc(c)}" value="${m?esc(m.valor):''}"></label>`}).join('')}<button type="submit" class="pri">Salvar metas</button></form>`)});
+$('#gmB').addEventListener('submit',async e=>{
+  if(e.target.id==='pgF'){e.preventDefault();const f=e.target,c=CONTAS.find(x=>x.id===gmCtx.pagar);if(!c||c.despesa){fechaGm();msg('Esta conta já foi paga.');return}const v=+f.valor.value,d=f.data.value;if(!(v>0)||!d)return;fechaGm();
+    await enfileira(opRpc('pagar_conta',{p_id:c.id,p_despesa:uid(),p_data:d,p_valor:v},'Pagamento de "'+c.descricao+'"'));msg('Pagamento lançado nos gastos.')}
+  else if(e.target.id==='mtF'){e.preventDefault();const ops=[];for(const i of e.target.querySelectorAll('[data-c]')){const c=i.dataset.c,v=+i.value,m=METAS.find(x=>x.categoria===c);
+      if(v>0&&!m)ops.push(opIns('metas',{categoria:c,valor:v},'Meta de '+c));else if(m&&!(v>0))ops.push(opDel('metas',m.id,'Meta de '+c));else if(m&&v!==+m.valor)ops.push(opUpd('metas',m.id,{valor:v},'Meta de '+c))}
+    fechaGm();if(ops.length)await enfileira(ops);msg(ops.length?'Metas salvas.':'Nada mudou nas metas.')}});
+
+/* ---------- pendências: número vermelho em cima das abas (some quando a pendência é resolvida) ---------- */
+const AVISO_CONTA=3; // dias antes do vencimento para a conta entrar no aviso
+const semNivel=()=>perfis.filter(p=>!p.dono&&!acessosAll.some(x=>x.usuario===p.id));
+const contasAb=()=>CONTAS.filter(c=>!c.despesa).sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));
+const partosAtr=()=>{const R=rRows(),h=hoje(),u={};for(const r of R.filter(r=>r.tipo!=='Parto'&&r.tipo!=='Diagnóstico').sort((x,y)=>x.data.localeCompare(y.data)))u[r.aid]=r;
+  return Object.values(u).filter(r=>r.resultado==='Gestante'&&r.previsao&&r.previsao<h&&!R.some(p=>p.aid===r.aid&&p.tipo==='Parto'&&p.data>=r.data))};
+/* cada item: [quantidade, texto, ação ao tocar] */
+function pendencias(){const h=hoje(),P={},pl=(n,a,b)=>n+' '+(n===1?a:b);
+  const g={};for(const a of ativos())(g[a.lote||'']=g[a.lote||'']||[]).push(a);
+  const lt=[];let sp=0;for(const [k,L] of Object.entries(g)){let u='';for(const a of L)if(a._.ult>u)u=a._.ult;
+    if(!u||dias(u,h)>ATRASO)lt.push(k||'(sem lote)');if(u)sp+=L.filter(a=>!a._.n).length}
+  P.pesagem=[[lt.length,pl(lt.length,'lote','lotes')+` há mais de ${ATRASO} dias sem pesar: `+lt.join(', '),'lote'],[sp,pl(sp,'animal ativo','animais ativos')+' sem nenhuma pesagem','semp']];
+  if(podeDesp()){const c=contasAb(),v=c.filter(x=>x.vencimento<h).length,q=c.filter(x=>x.vencimento>=h&&dias(h,x.vencimento)<=AVISO_CONTA).length,s=despesas.filter(d=>d.tipo!=='Receita'&&!d.categoria).length;
+    P.despesas=[[v,pl(v,'conta vencida','contas vencidas'),'contas'],[q,pl(q,'conta vence','contas vencem')+` até ${fD(addD(h,AVISO_CONTA)).slice(0,5)}`,'contas'],[s,pl(s,'lançamento','lançamentos')+' sem categoria','semcat']]}
+  if(tem('repro_ver')){const n=partosAtr().length;P.reproducao=[[n,pl(n,'parto atrasado','partos atrasados')+' (a previsão já passou)','']]}
+  if(tem('vet_ver')){const n=MEDS.filter(m=>estoque(m.id)<=0);P.vet=[[n.length,pl(n.length,'medicamento','medicamentos')+' sem estoque: '+n.map(m=>m.nome).join(', '),'med']]}
+  if(tem('acessos')){const n=semNivel().length;P.acessos=[[n,pl(n,'pessoa aguardando','pessoas aguardando')+' liberação','']]}
+  for(const k in P)P[k]=P[k].filter(x=>x[0]>0);return P}
+function selo(el,n,txt){let b=el.querySelector('.selo');if(!n){if(b)b.remove();el.removeAttribute('title');return}
+  if(!b){b=document.createElement('span');b.className='selo';el.appendChild(b)}
+  b.innerHTML=`<span aria-hidden="true">${n>99?'99+':n}</span><span class="so-leitor">, ${n} ${n===1?'pendência':'pendências'}</span>`;el.title=txt}
+function renderPend(){if(!fazId)return;const P=pendencias(),soma=L=>(L||[]).reduce((t,x)=>t+x[0],0);
+  for(const a of $$('#tabs a,#bottom a')){const L=P[a.dataset.t];selo(a,soma(L),(L||[]).map(x=>x[1]).join('\n'))}
+  const fora=['vet','reproducao','despesas','acessos'],n=fora.reduce((t,k)=>t+soma(P[k]),0);
+  selo($('#maisBtn'),n,'Pendências nas outras abas');selo($('#menuBtn'),n+soma(P.pesagem),'Pendências');
+  for(const el of $$('.pend')){const L=P[el.dataset.p]||[];el.hidden=!L.length;el.innerHTML=L.map(([,t,k])=>k?`<button type="button" data-k="${k}"><i></i><span>${esc(t)}</span><b aria-hidden="true">›</b></button>`:`<div><i></i><span>${esc(t)}</span></div>`).join('')}}
+document.addEventListener('click',e=>{const b=e.target.closest('.pend [data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='semp')listaAnimais('Sem pesagem','Animais ativos sem nenhuma pesagem registrada',ativos().filter(a=>!a._.n).sort((x,y)=>x.brinco.localeCompare(y.brinco,'pt-BR',{numeric:true})),['Entrada',a=>fD(a.entrada)||'—']);
+  else if(k==='lote'){const P=lotePerf().filter(x=>x.dd==null||x.dd>ATRASO);if(P[0]){pLotePend=P[0].k;renderPesagem()}}
+  else if(k==='med')$('#vtSeg [data-vt=med]').click();
+  else if(k==='contas')$('#dContas').scrollIntoView({behavior:'smooth',block:'center'});
+  else if(k==='semcat')abreSemCat()});
 
 /* ---------- resumo ---------- */
 function tabela(rows,keyT){
@@ -788,7 +910,7 @@ function grafico(el,o){const D=o.d,W=el.clientWidth,H=el.clientHeight;if(!W)retu
   if(o.tipo==='linha'){h+=`<polyline points="${com.map(([x,i])=>X(i)+','+Y(x.v)).join(' ')}" fill="none" stroke="var(--gr)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+com.map(([x,i])=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="4.5" fill="var(--gr)" stroke="var(--panel)" stroke-width="2"/>`).join('')}
   else{const dois=D.some(x=>x.v2),bw=Math.min(24,w*(dois?.38:.62)),col=(x,v,c)=>{if(!v)return '';const a=Y(0),b=Y(v),hh=Math.max(1.5,Math.abs(a-b)),q=Math.min(4,hh,bw/2),s=v>0?-1:1;return `<path d="M${x} ${a}v${s*(hh-q)}q0 ${s*q} ${q} ${s*q}h${bw-2*q}q${q} 0 ${q} ${-s*q}v${-s*(hh-q)}z" fill="${c}"/>`};
     h+=D.map((x,i)=>(dois?col(X(i)-bw-1,x.v2,'var(--gr2)'):'')+col(dois?X(i)+1:X(i)-bw/2,x.v,o.div?(x.v<0?'var(--erro)':'var(--bom)'):'var(--gr)')).join('')}
-  const u=com[com.length-1];if(u){const [x,i]=u,t=o.f(x.v),lx=Math.min(W-rg-t.length*3.4,Math.max(l+t.length*3.4,X(i)));h+=`<text class="v" x="${lx}" y="${x.v<0?Y(x.v)+15:Y(o.tipo==='coluna'?Math.max(...D.slice(-3).map(q=>Math.max(q.v||0,q.v2||0))):x.v)-9}" text-anchor="middle">${t}</text>`}
+  const u=com[com.length-1];if(u&&!o.semRot){const [x,i]=u,t=o.f(x.v),lx=Math.min(W-rg-t.length*3.4,Math.max(l+t.length*3.4,X(i)));h+=`<text class="v" x="${lx}" y="${x.v<0?Y(x.v)+15:Y(o.tipo==='coluna'?Math.max(...D.slice(-3).map(q=>Math.max(q.v||0,q.v2||0))):x.v)-9}" text-anchor="middle">${t}</text>`}
   h+=D.map((x,i)=>`<rect class="hit" data-i="${i}" tabindex="${x.v==null&&!x.v2?-1:0}" x="${l+w*i}" y="${tp}" width="${w}" height="${H-tp-bt}" role="img" aria-label="${esc(mesN(x.r)+': '+x.tip.replace(/<[^>]+>/g,' '))}"/>`).join('');
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${h}</svg><div class="tip"></div>`;
   const tip=el.querySelector('.tip'),cur=el.querySelector('.cur'),mostra=e=>{const b=e.target.closest('.hit');if(!b)return;const i=+b.dataset.i,x=D[i];tip.innerHTML=`<b>${mesN(x.r)}</b>${x.tip}`;tip.style.opacity=1;cur.style.opacity=.7;cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));
@@ -796,7 +918,7 @@ function grafico(el,o){const D=o.d,W=el.clientWidth,H=el.clientHeight;if(!W)retu
   el.onpointermove=el.onpointerdown=mostra;el.onfocusin=mostra;el.onpointerleave=e=>{if(e.pointerType==='mouse')some()};el.onfocusout=some}
 function faisca(D,cor){const v=D.filter(x=>x!=null);if(v.length<2)return '';const mn=Math.min(...v),mx=Math.max(...v),n=D.length-1,p=D.map((x,i)=>x==null?null:[i/n*196+2,30-(x-mn)/((mx-mn)||1)*26]).filter(Boolean),u=p[p.length-1];
   return `<svg class="sp" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M${p[0][0]} 34L${p.map(q=>q.join(' ')).join('L')}L${u[0]} 34z" fill="${cor}" opacity=".12"/><polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${cor}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-let evMeses=12,coModo='categoria',deModo='12',gaModo='menor';
+let evMeses=12,coModo='categoria',deModo='12',dpModo='cat',gaModo='menor';
 const IC={reb:'<path d="M4 5c1 2 2.500 3 4.500 3h7c2 0 3.500-1 4.500-3M7 8c0 6 1.500 12 5 12s5-6 5-12"/><path d="M10 16h4"/>',peso:'<path d="M5 20h14l-2-11H7z"/><circle cx="12" cy="6" r="2.500"/>',gmd:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',dia:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',gas:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',par:'<path d="M12 21s-7-4.600-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 11c0 5.400-7 10-7 10z"/>'};
 const fR0=v=>'R$ '+fN(v);
 function renderPainel(){
@@ -857,16 +979,16 @@ function renderDesPainel(){const G=despesas.filter(x=>x.tipo!=='Receita'&&x.data
   const ant=M.some(m=>pm[mesAdd(m,-12)]);
   $('#deLeg').innerHTML=ant?'<i style="background:var(--gr)"></i>no ano<i style="background:var(--gr2)"></i>um ano antes':'últimos 12 meses';
   grafico($('#deMes'),{tipo:'coluna',vazio:'Nenhum gasto lançado nos últimos 12 meses.',f:v=>v>=1000?fN(v/1000,1)+' mil':fN(v),fy:v=>v>=1000?fN(v/1000)+' mil':fN(v),d:M.map(m=>({r:m,v:pm[m]||null,v2:ant?pm[mesAdd(m,-12)]||null:null,tip:fR(pm[m]||0)+(ant?`<br>${mesN(mesAdd(m,-12))}: ${fR(pm[mesAdd(m,-12)]||0)}`:'')}))});
-  const g={};for(const x of P){const k=reduz(x.obs)||'sem descrição',y=g[k]=g[k]||{nm:x.obs||'Sem descrição',t:0,n:0};y.t+= +x.valor;y.n++}
-  const T=Object.values(g).sort((a,b)=>b.t-a.t),top=T.slice(0,5),rs=T.slice(5);if(rs.length)top.push({nm:`Outros (${rs.length} descrições)`,t:rs.reduce((t,x)=>t+x.t,0),n:0});
+  const g={};for(const x of P){const nm=dpModo==='cat'?x.categoria||SEMC:x.obs||'Sem descrição',k=reduz(nm),y=g[k]=g[k]||{nm,t:0,n:0};y.t+= +x.valor;y.n++}
+  const T=Object.values(g).sort((a,b)=>b.t-a.t),corte=T.length>6?5:6,top=T.slice(0,corte),rs=T.slice(corte);if(rs.length)top.push({nm:dpModo==='cat'?`Demais (${rs.length} categorias)`:`Demais (${rs.length} descrições)`,t:rs.reduce((t,x)=>t+x.t,0),n:0});
   const mx=Math.max(1,...top.map(x=>x.t));
   $('#deTop').innerHTML=top.length?top.map(x=>`<div class="hl"><span class="nm" title="${esc(x.nm)}">${esc(x.nm)}</span><span class="vl">${fR(x.t)}<small>${fN(x.t/tot*100)}%</small></span><span class="tr"><i style="width:${x.t/mx*100}%${x.n?'':';background:var(--gr2)'}"></i></span></div>`).join(''):'<p class="mute">Nenhum gasto neste período.</p>'}
 const segP=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;setSeg(id,b.dataset.v);f(b.dataset.v)});
-segP('#evSeg',v=>{evMeses=+v;renderEvo()});segP('#coSeg',v=>{coModo=v;renderComp()});segP('#deSeg',v=>{deModo=v;renderDesPainel()});segP('#gaSeg',v=>{gaModo=v;renderGanho()});
+segP('#evSeg',v=>{evMeses=+v;renderEvo()});segP('#coSeg',v=>{coModo=v;renderComp()});segP('#deSeg',v=>{deModo=v;renderDesPainel()});segP('#dpSeg',v=>{dpModo=v;renderDesPainel()});segP('#gaSeg',v=>{gaModo=v;renderGanho()});
 $('#evLote').addEventListener('change',renderEvo);
 $('#pqPesar').addEventListener('click',()=>abrePesagem({}));
-$('#pqDesp').addEventListener('click',()=>{location.hash='despesas';dReset();setTimeout(()=>{recolhe($('#df'),true);$('#df').valor.focus()},60)});
-let rzT=0,rzW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rzT);rzT=setTimeout(()=>{if(tab==='painel'&&fazId){renderEvo();if(podeDesp())renderDesPainel()}},150)});
+$('#pqDesp').addEventListener('click',()=>{location.hash='despesas';abreDesp('Gasto')});
+let rzT=0,rzW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rzT);rzT=setTimeout(()=>{if(tab==='painel'&&fazId){renderEvo();if(podeDesp())renderDesPainel()}else if(tab==='despesas'&&fazId)renderDesp()},150)});
 $('#pLotes').addEventListener('click',e=>{const r=e.target.closest('[data-lote]');if(!r)return;$('#fLote').value=r.dataset.lote;$('#fSt').value='Ativo';location.hash='rebanho'});
 $('#pPiores').addEventListener('click',e=>{const b=e.target.closest('[data-aid]');if(b)abrir(animais.find(a=>a.id===b.dataset.aid))});
 $('#pAlertas').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;const k=b.dataset.al,A=ativos();
@@ -913,7 +1035,7 @@ function rota(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1)
   fechaMenu();for(const t of TABS)$('#v-'+t).classList.toggle('on',t===tab);for(const a of $$('nav a'))a.classList.toggle('on',a.dataset.t===tab);renderTab(true)}
 function renderTab(force){({acessos:renderAcessos,painel:renderPainel,rebanho:renderRebanho,pesagem:renderPesagem,lotes:renderLotes,vet:renderVet,reproducao:renderRepro,despesas:renderDesp,resumo:renderResumo,
   historico:()=>{if(force)carregaHist(true)},fazendas:()=>renderFazendas(force)})[tab]()}
-function renderAll(){if(!fazId)return;renderHead();renderTab(false);if(cur&&$('#ov').classList.contains('on'))renderFicha();
+function renderAll(){if(!fazId)return;renderHead();renderPend();renderTab(false);if(cur&&$('#ov').classList.contains('on'))renderFicha();
   if($('#pm').classList.contains('on')){const a=pmAnimal();if(a&&document.activeElement!==$('#pmF').peso)pmCalc()}
   if($('#vm').classList.contains('on'))vmUi()}
 window.addEventListener('hashchange',rota);
@@ -937,7 +1059,9 @@ $('#xls').addEventListener('click',async()=>{
     add('Mov. de pasto',[['Brinco','Data','Pasto anterior','Novo pasto','Observação','Lançado por'],...PMOV.slice().sort((x,y)=>String(x.data).localeCompare(String(y.data))).map(m=>[br(m.aid),m.data,nomePasto(m.pastoDe),nomePasto(m.pastoPara),m.obs,quem(m.criadoPor)])]);
     add('Veterinária',[['Data','Brinco','Tipo','Medicamento','Procedimento','Dose','Unidade','Via','Responsável','Observação','Lançado por'],...APL.slice().sort((x,y)=>String(x.data).localeCompare(String(y.data))).map(x=>{const m=MEDS.find(y=>y.id===x.medicamento);return [x.data,br(x.aid),x.tipo,m?m.nome:'',x.procedimento,x.dose,m?m.unidade:'',x.via,x.responsavel,x.obs,quem(x.criadoPor)]})]);
     add('Estoque',[['Medicamento','Princípio ativo','Unidade','Estoque atual'],...ordNome(MEDS).map(m=>[m.nome,m.principio,m.unidade,estoque(m.id)]),[],['Data','Medicamento','Motivo','Quantidade','Brinco (aplicação)','Observação','Lançado por'],...ESTQ.slice().sort((x,y)=>String(x.data).localeCompare(String(y.data))).map(x=>{const ap=x.aplicacao&&APL.find(y=>y.id===x.aplicacao);return [x.data,nomeMed(x.medicamento),x.motivo,+x.quantidade,ap?br(ap.aid):'',x.obs,quem(x.criadoPor)]})]);
-    if(podeDesp())add('Despesas',[['Data','Tipo','Valor','Fazenda','Lote','Brinco','Observação','Lançado por'],...despesas.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(d=>[d.data,d.tipo,+d.valor,fazenda,d.lote,d.brinco,d.obs,quem(d.criadoPor)])]);
+    if(podeDesp())add('Despesas',[['Data','Tipo','Categoria','Valor','Fazenda','Lote','Brinco','Observação','Lançado por'],...despesas.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(d=>[d.data,d.tipo,d.categoria,+d.valor,fazenda,d.lote,d.brinco,d.obs,quem(d.criadoPor)])]);
+    if(podeDesp()){add('Contas a pagar',[['Vencimento','Descrição','Categoria','Lote','Valor','Situação','Pago em','Valor pago'],...CONTAS.slice().sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento))).map(c=>{const d=c.despesa&&despesas.find(x=>x.id===c.despesa);return [c.vencimento,c.descricao,c.categoria,c.lote,+c.valor,c.despesa?'Paga':c.vencimento<hoje()?'Vencida':'Pendente',d?d.data:'',d?+d.valor:'']})]);
+      add('Metas de gasto',[['Categoria','Limite por mês'],...METAS.map(m=>[m.categoria,+m.valor])])}
     add('Reprodução',[['Brinco','Tipo','Data','Resultado','Data do diagnóstico','Touro','Sêmen','Doadora','Previsão de parto','Observação','Lançado por'],...rRows().sort((a,b)=>a.data.localeCompare(b.data)).map(r=>[r.brinco,r.tipo,r.data,r.resultado,r.diag,r.touro,r.semen,r.doadora,r.previsao,r.obs,quem(r.criadoPor)])]);
     const buf=X.write(wb,{bookType:'xlsx',type:'array'});
     const nome=`Relatorio-${(fazenda||'Fazenda').replace(/[^\wÀ-ÿ -]/g,'').replace(/ +/g,'-')}-${hoje()}.xlsx`,u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),ln=document.createElement('a');
@@ -947,8 +1071,8 @@ $('#xls').addEventListener('click',async()=>{
 });
 
 /* ---------- histórico de alterações ---------- */
-const TLAB={animais:'Animal',pesagens:'Pesagem',movs:'Movimentação de lote',repro:'Reprodução',despesas:'Despesa',lotes:'Lote',pastos:'Pasto',pasto_movs:'Movimentação de pasto',medicamentos:'Medicamento',aplicacoes:'Veterinária',estoque_movs:'Estoque',fazendas:'Fazenda',acessos:'Acesso'};
-const CLAB={brinco:'Brinco',status:'Situação',categoria:'Categoria',sexo:'Sexo',raca:'Raça',mae:'Mãe',pai:'Pai',nascimento:'Nascimento',entrada:'Entrada',lote:'Lote',pasto:'Pasto',peso_entrada:'Peso de entrada',valor_compra:'Valor de compra',origem:'Origem/Dono',obs:'Observação',data_venda:'Data de venda',valor_venda:'Valor de venda',fazenda:'Fazenda',data:'Data',peso:'Peso',tipo:'Tipo',resultado:'Resultado',diag:'Diagnóstico',touro:'Touro',semen:'Sêmen',doadora:'Doadora',previsao:'Previsão de parto',valor:'Valor',nome:'Nome',area_ha:'Área (ha)',forrageira:'Forrageira',medicamento:'Medicamento',dose:'Dose',via:'Via',procedimento:'Procedimento',responsavel:'Responsável',quantidade:'Quantidade',motivo:'Motivo',principio:'Princípio ativo',unidade:'Unidade',dose_padrao:'Dose padrão',nivel:'Nível',municipio:'Município',lote_de:'Lote anterior',lote_para:'Novo lote',pasto_de:'Pasto anterior',pasto_para:'Novo pasto',faz_de:'Fazenda anterior',faz_para:'Nova fazenda',usuario:'Pessoa',carencia_dias:'Carência (dias)'};
+const TLAB={animais:'Animal',pesagens:'Pesagem',movs:'Movimentação de lote',repro:'Reprodução',despesas:'Despesa',contas:'Conta a pagar',metas:'Meta de gasto',lotes:'Lote',pastos:'Pasto',pasto_movs:'Movimentação de pasto',medicamentos:'Medicamento',aplicacoes:'Veterinária',estoque_movs:'Estoque',fazendas:'Fazenda',acessos:'Acesso'};
+const CLAB={descricao:'Descrição',vencimento:'Vencimento',despesa:'Pagamento',brinco:'Brinco',status:'Situação',categoria:'Categoria',sexo:'Sexo',raca:'Raça',mae:'Mãe',pai:'Pai',nascimento:'Nascimento',entrada:'Entrada',lote:'Lote',pasto:'Pasto',peso_entrada:'Peso de entrada',valor_compra:'Valor de compra',origem:'Origem/Dono',obs:'Observação',data_venda:'Data de venda',valor_venda:'Valor de venda',fazenda:'Fazenda',data:'Data',peso:'Peso',tipo:'Tipo',resultado:'Resultado',diag:'Diagnóstico',touro:'Touro',semen:'Sêmen',doadora:'Doadora',previsao:'Previsão de parto',valor:'Valor',nome:'Nome',area_ha:'Área (ha)',forrageira:'Forrageira',medicamento:'Medicamento',dose:'Dose',via:'Via',procedimento:'Procedimento',responsavel:'Responsável',quantidade:'Quantidade',motivo:'Motivo',principio:'Princípio ativo',unidade:'Unidade',dose_padrao:'Dose padrão',nivel:'Nível',municipio:'Município',lote_de:'Lote anterior',lote_para:'Novo lote',pasto_de:'Pasto anterior',pasto_para:'Novo pasto',faz_de:'Fazenda anterior',faz_para:'Nova fazenda',usuario:'Pessoa',carencia_dias:'Carência (dias)'};
 const OCULTOS=['id','criado_em','atualizado_em','criado_por','animal','aplicacao','despesa','pesagem'];
 const ACAO={insert:'Criou',update:'Alterou',delete:'Excluiu'};
 function fmtV(k,v){if(v==null||v==='')return 'vazio';
@@ -962,12 +1086,14 @@ function descHist(h){const r=h.depois||h.antes||{},aid=r.animal||(h.tabela==='an
   if(br)d+=' · brinco '+br;
   if(['lotes','pastos','medicamentos','fazendas'].includes(h.tabela)&&r.nome)d+=' '+r.nome;
   if(h.tabela==='despesas'&&r.obs)d+=': '+r.obs;
+  if(h.tabela==='contas'){const c=CONTAS.find(x=>x.id===h.registro),t=r.descricao||(c&&c.descricao);if(t)d+=': '+t}
+  if(h.tabela==='metas'){const c=METAS.find(x=>x.id===h.registro),t=r.categoria||(c&&c.categoria);if(t)d+=': '+t}
   if(h.tabela==='aplicacoes')d+=': '+(r.procedimento||nomeMed(r.medicamento));
   if(h.tabela==='acessos')d+=' de '+quem(r.usuario);
   return d}
 function htmlHist(h){const r=h.acao==='update'?Object.keys(h.depois||{}):[];
   let det='';
-  if(h.acao==='update')det='<ul>'+r.filter(k=>!OCULTOS.includes(k)||k==='fazenda').map(k=>`<li>${esc(CLAB[k]||k)}: ${esc(fmtV(k,h.antes&&h.antes[k]))} → <b>${esc(fmtV(k,h.depois[k]))}</b></li>`).join('')+'</ul>';
+  if(h.acao==='update')det='<ul>'+r.filter(k=>!OCULTOS.includes(k)||k==='fazenda'||(k==='despesa'&&h.tabela==='contas')).map(k=>{const f=k==='despesa'?v=>v?'paga':'pendente':v=>fmtV(k,v);return `<li>${esc(CLAB[k]||k)}: ${esc(f(h.antes&&h.antes[k]))} → <b>${esc(f(h.depois[k]))}</b></li>`}).join('')+'</ul>';
   else{const o=h.depois||h.antes||{};const ks=Object.keys(o).filter(k=>!OCULTOS.includes(k)&&o[k]!=null&&o[k]!=='');det=`<div class="mute" style="font-size:13px">${ks.map(k=>esc((CLAB[k]||k)+': '+fmtV(k,o[k]))).join(' · ')}</div>`}
   const c=h.acao==='insert'?'ac-criou':h.acao==='update'?'ac-alterou':'ac-excluiu';
   return `<div class="hev"><span class="tag ${c}">${ACAO[h.acao]}</span><b>${esc(descHist(h))}</b><br><small>${esc(fDH(h.em))} · ${esc(h.usuario_nome||quem(h.usuario)||'sistema')}</small>${det}</div>`}
@@ -1078,6 +1204,11 @@ $('#fazSel').addEventListener('change',e=>trocaFazenda(e.target.value));
 async function verificaNivel(){if(!fazId||semRede)return;try{await carregaNiveis()}catch(e){return}
   const n=meusNiveis[fazId]||null;if(n!==nivelAtual){if(!n){fazId=null;return recarregaFazendas()}nivelAtual=n}
   if(sigAtual()!==sigPerm){permissoes();msg('Suas permissões foram atualizadas.');return trocaFazenda(fazId)}if(tem('acessos'))carregaAcessos()}
+/* contas a pagar e metas dependem do arquivo supabase/06_contas_e_metas.sql. Sem as tabelas, o app funciona igual e só esconde essa parte. */
+const OPC=['contas','metas'];let temCM=true;try{temCM=localStorage.getItem('bov-cm')!=='0'}catch(e){}
+async function buscaCM(){try{const r=await Promise.all(OPC.map(busca));temCM=true;OPC.forEach((t,i)=>ARR[t][1](r[i]))}
+  catch(e){if(eRede(e)||!/^(42P01|PGRST205)$/.test(e.code||''))throw e;temCM=false}
+  try{localStorage.setItem('bov-cm',temCM?'1':'0')}catch(e){}document.body.classList.toggle('sem-cm',!temCM)}
 async function busca(t){let out=[],de=0;for(;;){const {data,error}=await db.from(t).select('*').eq('fazenda',fazId).order('id').range(de,de+999);if(error)throw error;out=out.concat(data.map(r=>fromDb(t,r)));if(data.length<1000)break;de+=1000}return out}
 let canal=null,trocando=0;
 function assina(){if(canal)db.removeChannel(canal);rtOk=false;canal=db.channel('faz-'+fazId);
@@ -1096,16 +1227,16 @@ async function trocaFazenda(id){const meu=++trocando;
   if(!nivelAtual){fazendas=fazendas.filter(x=>x.id!==id);fazId=null;return recarregaFazendas()}
   permissoes();sync('wait','Carregando…');
   for(const t in ARR)ARR[t][1]([]);sel.clear();let ok=false;
-  if(!semRede){try{animais=await busca('animais');const ts=Object.keys(ARR).filter(t=>t!=='animais'&&podeVerT(t));const r=await Promise.all(ts.map(busca));ts.forEach((t,i)=>ARR[t][1](r[i]));dadosTs=Date.now();cacheMode=false;ok=true}
+  if(!semRede){try{animais=await busca('animais');const ts=Object.keys(ARR).filter(t=>t!=='animais'&&!OPC.includes(t)&&podeVerT(t));const [r]=await Promise.all([Promise.all(ts.map(busca)),tem('desp_ver')?buscaCM():null]);ts.forEach((t,i)=>ARR[t][1](r[i]));dadosTs=Date.now();cacheMode=false;ok=true}
     catch(e){if(!eRede(e)){sync('err','Erro ao carregar os dados');msg('Não foi possível carregar os dados: '+traduz(e))}else semRede=true}}
   if(meu!==trocando)return;
   if(!ok){const s=await KV.get('snap:'+id);if(meu!==trocando)return;cacheMode=true;
     if(s){for(const t in ARR)ARR[t][1](podeVerT(t)&&s[t]||[]);dadosTs=s.ts}else{dadosTs=0;msg('Sem internet e sem dados desta fazenda salvos neste aparelho.')}}
   for(const op of fila)aplicaOp(op);
-  recalc();renderHead();rota();tiraLoad();atualizaSync();stSalvo();salvaSnap();ultCarga=Date.now();
+  recalc();renderHead();renderPend();rota();tiraLoad();atualizaSync();stSalvo();salvaSnap();ultCarga=Date.now();
   if(!cacheMode){assina();if(tem('acessos'))carregaAcessos();processa()}}
-const VER={despesas:'desp_ver',repro:'repro_ver',medicamentos:'vet_ver',aplicacoes:'vet_ver',estoque_movs:'vet_ver'};
-const podeVerT=t=>!VER[t]||tem(VER[t]);
+const VER={despesas:'desp_ver',contas:'desp_ver',metas:'desp_ver',repro:'repro_ver',medicamentos:'vet_ver',aplicacoes:'vet_ver',estoque_movs:'vet_ver'};
+const podeVerT=t=>(!VER[t]||tem(VER[t]))&&(temCM||!OPC.includes(t));
 const sigAtual=()=>nivelAtual+'|'+PK.map(k=>tem(k)?1:0).join('');
 function permissoes(){const B=document.body.classList;sigPerm=sigAtual();
   for(const k of PK)B.toggle('p-'+k,tem(k));B.toggle('p-dono',!!(eu&&eu.dono));B.toggle('p-faz',podeFaz());
@@ -1115,14 +1246,18 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
   if(semRede||cacheMode){volta();return}if(Date.now()-ultCarga>5*60000&&!fila.length)trocaFazenda(fazId);else processa()});
 
 /* ---------- acessos ---------- */
-async function carregaAcessos(){if(!tem('acessos')||semRede)return;
+async function carregaAcessos(auto){if(!tem('acessos')||semRede)return;
   const [a,b,c]=await Promise.all([db.from('perfis').select('*').order('criado_em'),db.from('acessos').select('*'),db.from('config').select('*').eq('chave','max_usuarios').maybeSingle()]);
-  perfis=a.data||[];acessosAll=b.data||[];maxU=c.data?Number(c.data.valor):8;if(tab==='acessos')renderAcessos()}
+  if(a.error||b.error)return;const ch=JSON.stringify([a.data,b.data,c.data]);if(auto&&ch===acChave)return;acChave=ch;
+  perfis=a.data||[];acessosAll=b.data||[];maxU=c.data?Number(c.data.valor):8;renderPend();if(tab==='acessos')renderAcessos()}
+/* cadastro novo de pessoa não chega em tempo real: confere a cada minuto, para o aviso da aba Acessos aparecer sozinho */
+let acChave='';
+setInterval(()=>{if(document.visibilityState==='visible'&&fazId&&!semRede&&tem('acessos')&&!$('#acTab').contains(document.activeElement)&&!$('#acTab form'))carregaAcessos(true).catch(()=>{})},60000);
 function renderAcessos(){if(!tem('acessos')){$('#acTab').innerHTML='';return}
   $('#acPes').hidden=acModo!=='pessoas';$('#acNiv').hidden=acModo!=='niveis';if(!pnRasc)renderNiveis();
   if(semRede){$('#acKpi').innerHTML='';$('#acTab').innerHTML='<p class="aviso">Gerenciar acessos precisa de internet.</p>';return}
   const naFaz=acessosAll.filter(x=>x.fazenda===fazId),com=new Set(acessosAll.map(x=>x.usuario));for(const p of perfis)if(p.dono)com.add(p.id);
-  const pend=perfis.filter(p=>!p.dono&&!acessosAll.some(x=>x.usuario===p.id));
+  const pend=semNivel();
   $('#acKpi').innerHTML=`<div class="hl"><b>${eu.dono?com.size+' de '+maxU:naFaz.length}</b><span>${eu.dono?'pessoas com acesso no sistema':'pessoas com acesso nesta fazenda'}</span></div><div><b>${pend.length}</b><span>cadastros aguardando liberação</span></div>`;
   $('#acTit').textContent='Pessoas — '+fazenda;
   const ord=perfis.slice().sort((x,y)=>(pend.includes(y)-pend.includes(x))||String(x.nome).localeCompare(String(y.nome),'pt-BR'));
@@ -1204,13 +1339,16 @@ $('#gmB').addEventListener('click',async e=>{if(!gmCtx||!gmCtx.ajuste)return;con
     catch(er){e.target.disabled=false;falha(er,'Não foi possível salvar as permissões.')}}});
 
 /* ---------- celular: formulários e filtros recolhidos ---------- */
-for(const [id,t] of [['#rf','Novo registro de reprodução'],['#df','Lançar despesa ou receita'],['#loteF','Novo lote'],['#pastoF','Novo pasto'],['#medF','Novo medicamento'],['#fzForm','Nova fazenda']]){
+for(const [id,t] of [['#rf','Novo registro de reprodução'],['#loteF','Novo lote'],['#pastoF','Novo pasto'],['#medF','Novo medicamento'],['#fzForm','Nova fazenda']]){
   const f=$(id),b=document.createElement('button'),so=[...f.classList].find(c=>c.startsWith('so-'));b.type='button';b.className='abref pri'+(so?' '+so:'');b.dataset.t='+ '+t;b.textContent=b.dataset.t;b.setAttribute('aria-expanded','false');
   f.classList.add('recolhe');f._bt=b;f.before(b);b.addEventListener('click',()=>recolhe(f,!f.classList.contains('aberto')))}
 function recolhe(f,ab){f.classList.toggle('aberto',ab);f._bt.setAttribute('aria-expanded',ab);f._bt.classList.toggle('pri',!ab);f._bt.textContent=ab?'Fechar':f._bt.dataset.t}
 function mostraForm(f){if(f._bt)recolhe(f,true);f.scrollIntoView({behavior:'smooth',block:'start'})}
 $('#fBtn').addEventListener('click',()=>{const o=$('#fBar').classList.toggle('aberta');$('#fBtn').setAttribute('aria-expanded',o)});
 function contaFiltros(){const n=['#fLote','#fPasto','#fCat','#fSexo'].filter(i=>$(i).value).length+($('#fSt').value!=='Ativo'?1:0);$('#fBtn').textContent=n?`Filtros (${n})`:'Filtros';$('#fBtn').classList.toggle('pri',n>0)}
+
+/* ---------- assinatura com data e versão ---------- */
+for(const e of $$('.versao'))e.textContent='Versão '+VERSAO_APP;
 
 /* ---------- início ---------- */
 (async()=>{

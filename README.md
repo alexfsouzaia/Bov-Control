@@ -13,7 +13,7 @@ Created by A.F. de Souza.
 
 Como funciona:
 1. Toda mudança é publicada primeiro na **Homologação**.
-2. Depois de conferida e aprovada, os mesmos arquivos são copiados para a **Produção** (e a `VERSAO` do `sw.js` é trocada). A data e o número que aparecem na assinatura do app ficam em `VERSAO_APP`, no começo do `app.js`.
+2. Depois de conferida e aprovada, os mesmos arquivos são copiados para a **Produção** (e a `VERSAO` do `sw.js` é trocada). A data e o número que aparecem na assinatura do app ficam em `VERSAO_APP`, no começo do `app.js`; o `?v=` do `app.js` precisa ser trocado junto no `index.html` e no `sw.js`.
 
 Os dois ambientes usam **o mesmo banco de dados e o mesmo login** (Supabase, projeto `bov-control`). O que for lançado ou alterado na Homologação vale de verdade.
 A Homologação não instala o app no celular nem mexe na versão de Produção guardada nos aparelhos. Ela mostra a faixa laranja "Ambiente de Homologação".

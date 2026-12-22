@@ -135,13 +135,13 @@ body:not(.p-mover) #tbA td:first-child,body:not(.p-mover) #tbA th:first-child{di
   <button class="pri" type="submit" id="bAuth">Entrar</button>
   <p id="authMsg" class="erro" role="alert"></p>
   <p id="authInfo">Ao criar a conta, você só verá os dados depois que um administrador liberar o seu acesso.</p>
-  <p class="credito">Created by A.F. de Souza</p>
+  <p class="credito">Created by A.F. de Souza · <span class="versao"></span></p>
 </form></div>
 <div class="tela" id="espera"><div class="caixa">
   <div class="topo2"><img src="logo.png" alt=""><div><h2>Aguardando liberação</h2><p id="esperaEm"></p></div></div>
   <p>Seu cadastro foi feito. Um administrador precisa liberar o seu acesso a uma fazenda. Assim que isso acontecer, esta tela se atualiza sozinha.</p>
   <button type="button" id="bSair2">Sair</button>
-  <p class="credito">Created by A.F. de Souza</p>
+  <p class="credito">Created by A.F. de Souza · <span class="versao"></span></p>
 </div></div>
 <div class="fundo" id="fundo"></div>
 <div class="app">
@@ -166,7 +166,7 @@ body:not(.p-mover) #tbA td:first-child,body:not(.p-mover) #tbA th:first-child{di
   <div class="addc so-animais_editar"><button type="button" id="novo">+ Novo animal</button></div>
   <div class="euM so-mobi"><i id="euI2">BC</i><div><b id="euN2"></b><small id="euF2"></small></div></div>
   <div class="sbot"><button type="button" class="xls so-exportar" id="xls">Exportar Excel</button><button type="button" class="xls" id="bSair">Sair</button></div>
-  <p class="credito2">Created by A.F. de Souza</p>
+  <p class="credito2">Created by A.F. de Souza<br><span class="versao"></span></p>
 </aside>
 <div>
   <div class="topo">
@@ -248,8 +248,8 @@ button.al:hover{outline:2px solid var(--ac)}
     <div class="cx w4 c-com"><div class="cxh"><h3>Composição do rebanho</h3></div><div class="seg" id="coSeg"><button type="button" class="on" data-v="categoria">Categoria</button><button type="button" data-v="sexo">Sexo</button><button type="button" data-v="raca">Raça</button></div><div class="hb" id="coBar"></div><p class="gt" style="margin:16px 0 0"><b>Por faixa de peso</b></p><div class="hb" id="coPeso" style="margin-top:6px"></div><p class="chnota">Animais ativos. Toque em uma linha para ver a lista.</p></div>
     <div class="cx w8 c-des so-desp_ver"><div class="cxh"><h3>Despesas</h3><div class="cxf"><div class="seg" id="deSeg"><button type="button" data-v="mes">Este mês</button><button type="button" class="on" data-v="12">12 meses</button></div><a href="#despesas">Ver tudo →</a></div></div>
       <div class="dk" id="deK"></div>
-      <div class="ev2"><div><p class="gt"><b>Gastos por mês</b> <span id="deLeg"></span></p><div class="gf" id="deMes"></div></div><div><p class="gt"><b>Maiores gastos</b> <span>por descrição</span></p><div class="hb" id="deTop"></div></div></div>
-      <p class="chnota">Os maiores gastos juntam lançamentos com a mesma descrição. Custo por cabeça: gastos divididos pelos animais ativos hoje.</p></div>
+      <div class="ev2"><div><p class="gt"><b>Gastos por mês</b> <span id="deLeg"></span></p><div class="gf" id="deMes"></div></div><div><div class="gth"><p class="gt"><b>Maiores gastos</b></p><div class="seg sgp" id="dpSeg"><button type="button" class="on" data-v="cat">Categoria</button><button type="button" data-v="obs">Descrição</button></div></div><div class="hb" id="deTop"></div></div></div>
+      <p class="chnota">Custo por cabeça: gastos divididos pelos animais ativos hoje.</p></div>
     <div class="w4 lado">
       <div class="cx"><div class="cxh"><h3>Ganho recente</h3><div class="seg" id="gaSeg"><button type="button" class="on" data-v="menor">Menor</button><button type="button" data-v="maior">Maior</button></div></div><div class="piores" id="pPiores"></div></div>
       <div class="pl so-pesagem_lancar">
@@ -304,6 +304,7 @@ button.al:hover{outline:2px solid var(--ac)}
 </style>
 <section class="vw" id="v-pesagem">
   <div class="ptopo"><h1 style="font-size:clamp(22px,3vw,28px)">Pesagem</h1><button type="button" class="pri bigbtn so-pesagem_lancar" id="pNova">+ Cadastrar pesagem</button></div>
+  <div class="pend" data-p="pesagem" hidden></div>
   <div class="cx so-pesagem_lancar" style="margin-bottom:18px"><h3>Pesar um lote inteiro</h3>
     <p class="mute" style="margin:-6px 0 12px;font-size:13px">A tela de cadastro abre animal por animal do lote, na ordem do brinco, pulando os que já foram pesados na data.</p>
     <div class="plote"><label>Lote<select id="pLote"></select></label><label>Data<input type="date" id="pData" class="dbr-src"></label><button type="button" class="pri" id="pIr">Começar</button></div>
@@ -328,6 +329,7 @@ button.al:hover{outline:2px solid var(--ac)}
 </style>
 <section class="vw" id="v-reproducao">
   <div class="titulo"><h1>Reprodução</h1></div>
+  <div class="pend" data-p="reproducao" hidden></div>
   <div class="mini" id="rKpi"></div>
   <form class="cx rform so-repro_lancar" id="rf" autocomplete="off" style="margin-bottom:18px">
     <label>Brinco *<input name="brinco" list="dlBrincos" required></label>
@@ -358,20 +360,17 @@ button.al:hover{outline:2px solid var(--ac)}
 #dTab tbody tr{cursor:pointer}#dTab tbody tr:hover{background:var(--card)}
 </style>
 <section class="vw" id="v-despesas">
-  <div class="titulo"><h1>Despesas</h1></div>
-  <div class="mini" id="dKpi"></div>
-  <form class="cx rform so-desp_editar" id="df" autocomplete="off" style="margin-bottom:18px">
-    <label>Data<input name="data" type="date" required></label>
-    <label>Tipo<select name="tipo"><option>Gasto</option><option>Receita</option></select></label>
-    <label>Valor (R$) *<input name="valor" type="number" step="0.01" min="0" inputmode="decimal" required></label>
-    <label>Lote<input name="lote" list="dlLotes"></label>
-    <label>Brinco<input name="brinco" list="dlBrincos"></label>
-    <label>Descrição<input name="obs" required placeholder="Ex.: sal mineral"></label>
-    <div class="racoes full"><button class="pri" type="submit" id="dSalvar">Lançar</button><button type="button" id="dCancelar" hidden>Cancelar edição</button><button type="button" id="dExcluir" hidden>Excluir lançamento</button><span class="erro" id="dErro"></span></div>
-  </form>
-  <div class="cols2">
-    <div class="cx"><h3>Gastos por mês</h3><div class="bars" id="dBars"></div><h3>Gastos por lote</h3><div class="bars" id="dLotes"></div></div>
-    <div class="cx"><div class="bar" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><select id="dMes" aria-label="Mês"></select><input type="search" id="dQ" placeholder="Buscar descrição" aria-label="Buscar"></div><div id="dTab" class="scroll"></div></div>
+  <div class="titulo"><h1>Despesas</h1><div class="pq so-desp_editar"><button type="button" class="pri" data-novo="Gasto">+ Gasto</button><button type="button" data-novo="Receita">+ Receita</button><button type="button" data-novo="Conta">+ Conta a pagar</button></div></div>
+  <div class="pend" data-p="despesas" hidden></div>
+  <div class="dnavb"><div class="dmes"><button type="button" id="dAnt" aria-label="Período anterior">‹</button><b id="dTit" aria-live="polite"></b><button type="button" id="dProx" aria-label="Próximo período">›</button></div>
+    <div class="seg" id="dPer"><button type="button" class="on" data-v="mes">Mês</button><button type="button" data-v="ano">Ano</button><button type="button" data-v="tudo">Tudo</button></div></div>
+  <div class="dres" id="dRes"></div>
+  <div class="dgrid">
+    <div class="cx dc-cat"><div class="cxh"><h3>Para onde foi o dinheiro</h3><button type="button" class="lnk so-desp_editar" id="dMetas">Definir metas</button></div><div class="seg sgp" id="dAgr"><button type="button" class="on" data-v="cat">Categoria</button><button type="button" data-v="lote">Lote</button></div><div class="fita" id="dFita" aria-hidden="true"></div><div id="dCats"></div></div>
+    <div class="cx dc-con" id="dContas"></div>
+    <div class="cx dc-gra"><div class="cxh"><h3>Mês a mês</h3><p class="gt" style="margin:0"><span id="dLeg"></span></p></div><div class="gf" id="dGraf"></div></div>
+    <div class="cx dc-ext" id="dExt"><div class="cxh"><h3>Extrato</h3><div class="seg sgp" id="dFil"><button type="button" class="on" data-v="">Tudo</button><button type="button" data-v="Gasto">Gastos</button><button type="button" data-v="Receita">Receitas</button></div></div>
+      <div class="bar" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)"><input type="search" class="q" id="dQ" placeholder="Buscar descrição, lote ou brinco" aria-label="Buscar"><select id="dCat" aria-label="Categoria"></select></div><div id="dTab"></div></div>
   </div>
 </section>
 
@@ -384,6 +383,7 @@ button.al:hover{outline:2px solid var(--ac)}
 </section>
 <section class="vw" id="v-acessos">
   <div class="titulo"><h1>Acessos</h1></div>
+  <div class="pend" data-p="acessos" hidden></div>
   <div class="seg" id="acSeg" style="margin-bottom:14px"><button type="button" class="on" data-ac="pessoas">Pessoas</button><button type="button" data-ac="niveis">Permissões dos níveis</button></div>
   <div id="acPes">
     <div class="mini" id="acKpi"></div>
@@ -423,6 +423,7 @@ button.card:hover{outline:2px solid var(--ac)}
 
 <section class="vw" id="v-vet">
   <div class="titulo"><h1>Veterinária</h1><div class="seg" id="vtSeg"><button type="button" class="on" data-vt="apl">Aplicações</button><button type="button" data-vt="med">Medicamentos e estoque</button></div></div>
+  <div class="pend" data-p="vet" hidden></div>
   <div class="mini" id="vtK"></div>
   <div id="vtApl">
     <div class="ptopo so-vet_lancar" style="margin-top:0"><span></span><button type="button" class="pri bigbtn" id="vtNova">+ Registrar aplicação ou procedimento</button></div>
@@ -451,7 +452,7 @@ button.card:hover{outline:2px solid var(--ac)}
 </section>
 
 </main>
-<footer class="rodape">Bov Control · Created by A.F. de Souza</footer>
+<footer class="rodape">Bov Control · Created by A.F. de Souza · <span class="versao"></span></footer>
 </div>
 </div>
 <nav id="bottom" aria-label="Abas principais">
@@ -674,6 +675,9 @@ body:not(.p-desp_ver):not(.p-pesagem_lancar) .lado{grid-template-columns:minmax(
 nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{color:var(--ac)}
 #acTab td:first-child{min-width:190px}#acTab select{min-width:150px}
 .stack td.br::before{font-size:13px;font-weight:400}
+.gth{display:flex;justify-content:space-between;align-items:center;gap:8px}.gth .gt{margin:0}.sgp{padding:3px}.sgp button{min-height:28px;font-size:12px;padding:0 11px}
+.brow{grid-template-columns:minmax(90px,150px) minmax(0,1fr) 110px}
+#dTab .tag{margin-top:3px}
 /* cadastro em sequência */
 .ult{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ok-bg);color:var(--ok-tx);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:-12px}
 .ult button{min-height:38px;font-size:13px;background:transparent;border-color:currentColor;flex:none}
@@ -743,6 +747,7 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
  #acSeg{display:flex}#acSeg button{flex:1}
  .acb{white-space:normal}.acb button{margin:0 6px 6px 0;min-height:40px}
  .ajr{grid-template-columns:minmax(0,1fr)}.sg3{display:flex}.sg3 button{flex:1;padding:0 6px;font-size:12.5px}.sg3 button:first-child{flex:1.7}
+ .brow{grid-template-columns:104px minmax(0,1fr) 98px}.sgp button{min-height:34px}
  .edP{grid-template-columns:minmax(0,1fr)!important}
  /* ficha: cabeçalho e botão de salvar sempre à vista */
  #fa .acoes{position:sticky;bottom:0;background:var(--panel);margin-inline:-14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
@@ -750,6 +755,65 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
 }
 @media(max-width:330px){.pq{grid-template-columns:1fr}}
 @media(max-width:380px){.kpis{gap:8px}}
+/* ---------- 22/12/2026: pendências nas abas e Despesas em formato de app financeiro ---------- */
+:root{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263);--c0:light-dark(#8b8f86,#7f9287)}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.selo{margin-left:auto;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+#bottom a,#bottom button,#menuBtn{position:relative}
+#bottom .selo,#menuBtn .selo{position:absolute;top:2px;left:calc(50% + 4px);margin:0;min-width:18px;height:18px;line-height:18px;font-size:10.5px;padding:0 5px;box-shadow:0 0 0 2px var(--panel)}
+#menuBtn .selo{left:auto;right:-6px;top:-6px}
+.pend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:8px;margin:0 0 14px}.pend[hidden]{display:none}
+.pend>*{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:42px;padding:8px 14px;border:0;border-radius:12px;background:var(--er-bg);color:var(--er-tx);font-size:13.5px;font-weight:500;text-align:start;line-height:1.35}
+.pend i{width:9px;height:9px;border-radius:50%;background:#d92d20}.pend button:hover{outline:2px solid var(--erro)}
+.dnavb{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.dmes{display:flex;align-items:center;gap:6px}.dmes b{min-width:178px;text-align:center;font-size:18px;font-weight:600}.dmes b::first-letter{text-transform:uppercase}
+.dmes button{width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+.dres{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.dres>div{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:3px;align-content:center}
+.dres span{font-size:12.5px;color:var(--mute)}.dres b{font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.dres small{font-size:12px;color:var(--mute)}
+.dres .sal{background:linear-gradient(150deg,var(--side),var(--side2));border-color:transparent;color:#f3efe6}.dres .sal span,.dres .sal small{color:#d9cdb8}.dres .sal>b{font-size:32px}
+.dres .es{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}.dres .es b{display:block;font-size:16px}.dres .es .e b{color:#8fe3d4}.dres .es .s b{color:#ffb3ad}
+.var{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--mute);white-space:nowrap}
+.var.mais{background:var(--er-bg);color:var(--er-tx)}.var.menos{background:var(--ok-bg);color:var(--ok-tx)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"cat con" "cat gra" "ext ext";grid-template-rows:auto 1fr auto;gap:18px;align-items:start}
+.dc-cat{grid-area:cat;height:100%}.dc-con{grid-area:con}.dc-gra{grid-area:gra;height:100%}.dc-ext{grid-area:ext}
+#dGraf{height:240px}
+@media(min-width:1051px){.dc-gra{display:flex;flex-direction:column}.dc-gra #dGraf{flex:1;height:auto;min-height:240px}#dGraf svg{position:absolute;inset:0}}
+.sem-cm .dc-con,.sem-cm #dMetas,.sem-cm [data-novo=Conta],.sem-cm #dTipo [data-v=Conta]{display:none}
+.sem-cm .dgrid{grid-template-areas:"cat gra" "ext ext";grid-template-rows:auto auto}
+.fita{display:flex;gap:2px;height:14px;margin:14px 0 8px;border-radius:5px;overflow:hidden}.fita i{min-width:3px}
+.dci{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;padding:9px 8px;margin-inline:-8px;width:calc(100% + 16px);border:0;border-radius:12px;background:none;text-align:start;min-height:0;font-weight:400}
+.dci:hover{background:var(--card)}
+.ci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent)}.ci svg{width:20px;height:20px;stroke:var(--c);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dci .nm{font-size:14px;font-weight:500;line-height:1.3}.dci .nm small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dci .vl{text-align:end;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}.dci .vl small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.dci .tr{grid-column:2/-1;height:6px;border-radius:4px;background:var(--card);overflow:hidden;margin-top:4px}.dci:hover .tr{background:var(--line)}.dci .tr i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.dci .mt{grid-column:2/-1;font-size:12px;color:var(--mute)}.dci .mt.neg{color:var(--erro)}
+.lk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.lk:last-child{border:0}
+.lk .cor{border:0;background:none;padding:0;min-height:0;text-align:start;font-weight:400;display:block;width:100%}.lk .cor:disabled{opacity:1}.lk .cor b{display:block;font-size:14px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.lk .cor small{font-size:12px;color:var(--mute)}.lk .cor small.neg{color:var(--erro)}
+.lk .num{font-size:14px;font-weight:600;white-space:nowrap}.lk>button.pg1{min-height:40px;font-size:13px;padding:0 14px}
+.dia{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute);font-weight:600;padding:16px 0 4px;border-bottom:1px solid var(--line)}
+.lx{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:start;min-height:0;font-weight:400}
+button.lx:hover{background:var(--card)}.lx b{display:block;font-size:14.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.lx small{font-size:12px;color:var(--mute)}.lx .num{font-size:15px;font-weight:600;white-space:nowrap}
+.catg{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:6px}
+.catg button{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px 4px 5px;font-size:13px;line-height:1.2;text-align:start;font-weight:500}.catg .ci{width:32px;height:32px;border-radius:9px;flex:none}.catg .ci svg{width:17px;height:17px}
+.catg button[aria-pressed=true]{border-color:var(--ac);background:var(--ac-soft);box-shadow:inset 0 0 0 1px var(--ac);font-weight:600}.catg button:hover{border-color:var(--ac)}
+#dCatT{font-size:13px;color:var(--mute);font-weight:500}#dCatN{margin-top:10px}#dCatN[hidden]{display:none}
+#df.edita #dCatB{order:-1}#df.semcat #dCatB{background:var(--av-bg);border-radius:16px;padding:12px}#df.semcat #dCatT{color:var(--av-tx);font-weight:600}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,230px);gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.sc b{display:block;font-size:14.5px;font-weight:500;overflow-wrap:anywhere}.sc small{font-size:12px;color:var(--mute)}.sc .num{font-weight:600;white-space:nowrap}
+.sc.feito b::after{content:' ✓';color:var(--bom);font-weight:700}.sc.feito select{border-color:var(--bom)}
+.mtl{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px 14px;align-items:center;font-size:14px;color:var(--ink)}.mtl small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+@media(max-width:1050px){.dres{grid-template-columns:repeat(3,minmax(0,1fr))}.dres .sal{grid-column:1/-1}.dgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"con" "cat" "gra" "ext";grid-template-rows:none}.sem-cm .dgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cat" "gra" "ext"}}
+@media(max-width:700px){
+ .dnavb{gap:8px}.dmes{width:100%;justify-content:space-between}#dPer{display:flex;width:100%}#dPer button{flex:1}
+ .dres{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.dres>div{padding:13px 14px;border-radius:16px}.dres b{font-size:18px}.dres .sal>b{font-size:29px}.dres>div:last-child{grid-column:1/-1}
+ .dgrid{gap:12px}#dGraf{height:190px}
+ #v-despesas .pq{width:100%}#v-despesas .titulo .pri{grid-column:1/-1}
+ .lk{grid-template-columns:auto minmax(0,1fr) auto}.lk>.ci,.lk>.cor{grid-row:1/3}.lk>.cor:nth-last-child(2){grid-row:auto}.lk>button.pg1{grid-column:3;justify-self:end}
+ .sc{grid-template-columns:minmax(0,1fr) auto}.sc select{grid-column:1/-1}.catg{grid-template-columns:1fr 1fr}.catg button{font-size:12.5px}
+ #dCat{grid-column:1/-1}.pend{grid-template-columns:minmax(0,1fr)}.lx small{display:inline;line-height:1.35}.lx>span{line-height:1.35}
+ .mtl{grid-template-columns:minmax(0,1fr) 120px}
+}
 </style>
 <div class="ov full" id="pm" role="dialog" aria-modal="true" aria-labelledby="pmT">
   <div class="pn">
@@ -770,6 +834,24 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
       <p class="erro" id="pmErro" role="alert" style="margin:0"></p>
     </form>
     <div class="pfoot"><button type="button" id="pmPular" hidden>Pular</button><button type="submit" form="pmF" class="pri" id="pmSalvar">Salvar</button><button type="button" id="pmProx">Salvar e próximo</button></div>
+  </div>
+</div>
+<div class="ov full" id="dm" role="dialog" aria-modal="true" aria-labelledby="dmT">
+  <div class="pn">
+    <div class="pn-h"><div><h2 id="dmT">Novo lançamento</h2><small id="dmS"></small></div><button type="button" id="dmFechar">Fechar</button></div>
+    <form class="pn-b pform" id="df" autocomplete="off">
+      <input type="hidden" name="tipo" value="Gasto">
+      <div class="seg" id="dTipo" style="justify-self:start"><button type="button" class="on" data-v="Gasto">Gasto</button><button type="button" data-v="Receita">Receita</button><button type="button" data-v="Conta">Conta a pagar</button></div>
+      <label>Valor (R$) *<input name="valor" class="pesobig" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></label>
+      <label>Descrição *<input name="obs" required placeholder="Ex.: sal mineral"></label>
+      <div id="dCatB"><b id="dCatT">Categoria *</b><select name="categoria" hidden></select><div class="catg" id="dCatG" role="group" aria-labelledby="dCatT"></div><label id="dCatN" hidden>Nome da nova categoria *<input name="catNova" maxlength="40"></label></div>
+      <label id="dDataL"><span>Data *</span><input name="data" type="date" required></label>
+      <div class="g2"><label>Lote<input name="lote" list="dlLotes" placeholder="Opcional"></label><label id="dBriL">Brinco<input name="brinco" list="dlBrincos" placeholder="Opcional"></label></div>
+      <p class="mute" id="dNota" style="margin:0;font-size:13px"></p>
+      <p class="erro" id="dErro" role="alert" style="margin:0"></p>
+      <button type="button" id="dExcluir" hidden>Excluir lançamento</button>
+    </form>
+    <div class="pfoot"><button type="submit" form="df" class="pri" id="dSalvar">Lançar</button></div>
   </div>
 </div>
 <div class="ov full" id="vm" role="dialog" aria-modal="true" aria-labelledby="vmT">
@@ -802,6 +884,6 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=20261222-5"></script>
 </body>
 </html>
