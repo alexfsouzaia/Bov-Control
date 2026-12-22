@@ -1,5 +1,5 @@
 -- Bov Control — 06: contas a pagar e metas de gasto (22/12/2026)
--- AINDA NÃO APLICADO (22/12/2026): aguardando confirmação do Alex. Aplicar antes do arquivo 04. Sem ele, o app só esconde contas e metas.
+-- Aplicado em 22/12/2026 (antes do arquivo 04, que depende destas tabelas).
 -- Só acrescenta tabelas; nada do que já existia muda. A Produção continua funcionando igual.
 -- Conta a pagar fica fora de "despesas" até ser paga; ao pagar, vira uma despesa ligada a ela.
 -- Pendente = despesa vazia. Se a despesa do pagamento for excluída, a conta volta a ficar pendente.

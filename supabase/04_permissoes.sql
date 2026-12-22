@@ -1,5 +1,5 @@
 -- Bov Control — permissões editáveis por nível e por pessoa (21/12/2026)
--- ORDEM: aplicar o arquivo 06 (contas a pagar e metas) ANTES deste.
+-- ORDEM: depende do arquivo 06 (contas a pagar e metas), já aplicado em 22/12/2026.
 -- Só o dono do sistema edita. Valem para todas as fazendas; o nível de cada pessoa continua sendo por fazenda.
 -- Tudo aditivo: sem nada editado, cada nível continua podendo exatamente o que podia antes.
 
