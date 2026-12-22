@@ -3,7 +3,7 @@
 -- Só o dono do sistema edita. Valem para todas as fazendas; o nível de cada pessoa continua sendo por fazenda.
 -- Tudo aditivo: sem nada editado, cada nível continua podendo exatamente o que podia antes.
 
--- ATENÇÃO: conferir se já foi aplicado no Supabase (migração permissoes_por_nivel_e_pessoa). A Homologação funciona com ou sem ele.
+-- Aplicado em 22/12/2026 (migração permissoes_por_nivel_e_pessoa), depois do arquivo 06.
 -- ---------- Onde ficam guardadas ----------
 alter table public.perfis add column if not exists permissoes jsonb not null default '{}'::jsonb; -- exceções da pessoa
 insert into public.config (chave, valor) values ('permissoes_niveis', '{}'::jsonb) on conflict (chave) do nothing; -- diferenças do padrão, por nível

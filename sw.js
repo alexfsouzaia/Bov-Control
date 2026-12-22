@@ -1,7 +1,7 @@
 /* Bov Control — funcionamento sem internet. Guarda os arquivos do app no aparelho.
    Os dados ficam no próprio app (IndexedDB); este arquivo só cuida das telas e bibliotecas. */
-const VERSAO = 'bov-2026-12-22a';
-const ARQUIVOS = ['./', './index.html', './app.js?v=20261222-5', './config.js', './logo.png', './manifest.webmanifest',
+const VERSAO = 'bov-2026-12-22b';
+const ARQUIVOS = ['./', './index.html', './app.js?v=20261222-6', './config.js', './logo.png', './manifest.webmanifest',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 

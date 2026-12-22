@@ -1,7 +1,7 @@
 /* Bov Control — app.js · Created by A.F. de Souza */
 'use strict';
 {
-const VERSAO_APP='22/12/2026 v4'; // data da publicação e número da versão: trocar a cada atualização, junto com o ?v= do app.js no fim do index.html (evita abrir a tela nova com o app.js antigo guardado)
+const VERSAO_APP='22/12/2026 v4.1'; // data da publicação e número da versão: trocar a cada atualização, junto com o ?v= do app.js no fim do index.html (evita abrir a tela nova com o app.js antigo guardado)
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -877,7 +877,7 @@ function renderResumo(){
 /* ---------- painel ---------- */
 const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function ultimaPes(){let u='';for(const p of PES)if(p.data>u)u=p.data;return u}
-const ATRASO=45; // dias sem pesar para o lote entrar em "Pontos de atenção"
+const ATRASO=30; // passou deste número de dias sem pesar, o lote entra nos avisos (Painel e aba Pesagem)
 function listaAnimais(tit,sub,L,col){gmCtx={lista:true};
   abreGm(tit,sub,L.length?`<table class="stack"><thead><tr><th>Brinco</th><th>Lote</th><th class="num">Peso atual</th><th class="num">${col[0]}</th></tr></thead><tbody>${L.map(a=>`<tr data-aid="${esc(a.id)}" style="cursor:pointer"><td><b class="br">${esc(a.brinco)}</b></td><td>${esc(a.lote||'(sem lote)')}</td><td class="num">${a._.n?fN(a._.peso,a._.peso%1?1:0)+' kg':'—'}</td><td class="num">${col[1](a)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nenhum animal.</p>')}
 $('#gmB').addEventListener('click',e=>{if(!gmCtx||!gmCtx.lista)return;const r=e.target.closest('[data-aid]');if(!r)return;const a=animais.find(x=>x.id===r.dataset.aid);fechaGm();if(a)abrir(a)});
