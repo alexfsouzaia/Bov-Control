@@ -1,4 +1,5 @@
 -- Bov Control — permissões editáveis por nível e por pessoa (21/12/2026)
+-- ORDEM: aplicar o arquivo 06 (contas a pagar e metas) ANTES deste.
 -- Só o dono do sistema edita. Valem para todas as fazendas; o nível de cada pessoa continua sendo por fazenda.
 -- Tudo aditivo: sem nada editado, cada nível continua podendo exatamente o que podia antes.
 
@@ -137,11 +138,20 @@ alter policy de_sel on public.despesas using (public.tem_perm(fazenda, 'desp_ver
 alter policy de_ins on public.despesas with check (public.tem_perm(fazenda, 'desp_editar'));
 alter policy de_upd on public.despesas using (public.tem_perm(fazenda, 'desp_editar')) with check (public.tem_perm(fazenda, 'desp_editar'));
 alter policy de_del on public.despesas using (public.tem_perm(fazenda, 'desp_editar'));
+-- contas a pagar e metas (arquivo 06, 22/12/2026): mesmas permissões das despesas
+alter policy contas_sel on public.contas using (public.tem_perm(fazenda, 'desp_ver'));
+alter policy contas_ins on public.contas with check (public.tem_perm(fazenda, 'desp_editar'));
+alter policy contas_upd on public.contas using (public.tem_perm(fazenda, 'desp_editar')) with check (public.tem_perm(fazenda, 'desp_editar'));
+alter policy contas_del on public.contas using (public.tem_perm(fazenda, 'desp_editar'));
+alter policy metas_sel on public.metas using (public.tem_perm(fazenda, 'desp_ver'));
+alter policy metas_ins on public.metas with check (public.tem_perm(fazenda, 'desp_editar'));
+alter policy metas_upd on public.metas using (public.tem_perm(fazenda, 'desp_editar')) with check (public.tem_perm(fazenda, 'desp_editar'));
+alter policy metas_del on public.metas using (public.tem_perm(fazenda, 'desp_editar'));
 
 -- Histórico: quem não vê despesas, reprodução ou veterinária também não vê isso no histórico
 alter policy hi_sel on public.historico using (case when fazenda is null then public.e_dono()
   else public.tem_perm(fazenda, 'hist_ver')
-    and (tabela <> 'despesas' or public.tem_perm(fazenda, 'desp_ver'))
+    and (tabela not in ('despesas','contas','metas') or public.tem_perm(fazenda, 'desp_ver'))
     and (tabela <> 'repro' or public.tem_perm(fazenda, 'repro_ver'))
     and (tabela not in ('medicamentos','aplicacoes','estoque_movs') or public.tem_perm(fazenda, 'vet_ver')) end);
 
