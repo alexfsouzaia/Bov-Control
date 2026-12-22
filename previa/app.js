@@ -1,7 +1,7 @@
 /* Bov Control — app.js · Created by A.F. de Souza */
 'use strict';
 {
-const VERSAO_APP='22/12/2026 v4'; // data da publicação e número da versão: trocar a cada atualização
+const VERSAO_APP='22/12/2026 v4'; // data da publicação e número da versão: trocar a cada atualização, junto com o ?v= do app.js no fim do index.html (evita abrir a tela nova com o app.js antigo guardado)
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
