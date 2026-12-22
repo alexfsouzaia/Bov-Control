@@ -725,14 +725,23 @@ const ehGasto=d=>d.tipo!=='Receita',somaV=L=>L.reduce((t,d)=>t+ +d.valor,0);
 
 /* ----- formulário: gasto, receita ou conta a pagar ----- */
 function dCatOpts(v){const L=catsDesp();df.categoria.innerHTML=opts(L,'Escolha…')+'<option value="__nova">+ Nova categoria…</option>';df.categoria.value=v||'';df.catNova.value='';dCatUi()}
-function dCatUi(){const n=df.categoria.value==='__nova',t=df.tipo.value,g=t!=='Receita',c=t==='Conta';$('#dCatN').hidden=!n;df.catNova.required=n;df.categoria.required=g;$('#dCatL span').textContent=g?'Categoria *':'Categoria';
+function dCatUi(){const n=df.categoria.value==='__nova',t=df.tipo.value,g=t!=='Receita',c=t==='Conta';$('#dCatN').hidden=!n;$('#dCatT').textContent=g?'Categoria *':'Categoria (opcional)';
+  $('#dCatG').innerHTML=[...catsDesp(),'__nova'].map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${df.categoria.value===k}">${k==='__nova'?'<span class="ci" style="--c:var(--ac)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Nova categoria':icat(k)+esc(k)}</button>`).join('');
   $('#dDataL span').textContent=c?'Vencimento *':'Data *';$('#dBriL').hidden=c;$('#dNota').textContent=c?'A conta só entra nos gastos quando você tocar em Pagar.':'';setSeg('#dTipo',t)}
-df.categoria.addEventListener('change',()=>{dCatUi();if(df.categoria.value==='__nova')df.catNova.focus()});
+$('#dCatG').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;df.categoria.value=df.categoria.value===c&&df.tipo.value==='Receita'?'':c;$('#dErro').textContent='';dCatUi();
+  if(c==='__nova')df.catNova.focus();else{const n=[...$$('#dCatG button')].find(x=>x.dataset.c===c);if(n)n.focus({preventScroll:true})}});
+const faltaCat=()=>{$('#dErro').textContent='Escolha a categoria.';$('#dCatB').scrollIntoView({behavior:'smooth',block:'center'})};
+/* janela para classificar de uma vez os gastos sem categoria: escolheu, salvou */
+function abreSemCat(){const L=despesas.filter(d=>ehGasto(d)&&!d.categoria).sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(!L.length)return;gmCtx={semcat:true};const ed=tem('desp_editar');
+  abreGm('Gastos sem categoria',ed?'Escolha a categoria de cada um. Salva na hora.':'',`<div>${L.map(d=>`<div class="sc" data-id="${esc(d.id)}"><span><b>${esc(d.obs||'Sem descrição')}</b><small>${fD(d.data)}${d.lote?' · lote '+esc(d.lote):''}</small></span><span class="num">${fR(d.valor)}</span>${ed?`<select aria-label="Categoria de ${esc(d.obs)}">${opts(catsDesp(),'Escolher categoria…')}</select>`:''}</div>`).join('')}</div>${ed?'<p class="mute" style="margin:0;font-size:13px">Para criar uma categoria nova, toque no lançamento no Extrato e escolha “Nova categoria”.</p>':''}`)}
+$('#gmB').addEventListener('change',async e=>{if(!gmCtx||!gmCtx.semcat)return;const l=e.target.closest('.sc'),d=l&&despesas.find(x=>x.id===l.dataset.id);if(!d||!tem('desp_editar'))return;const c=e.target.value;if(!c&&!d.categoria)return;
+  await enfileira(opUpd('despesas',d.id,{categoria:c},'Categoria de "'+d.obs+'"'));l.classList.toggle('feito',!!c);
+  const n=$$('#gmB .sc:not(.feito)').length;$('#gmS').textContent=n?`${n===1?'Falta 1':'Faltam '+n}. Salva na hora.`:'Tudo classificado. Pode fechar.'});
 $('#dTipo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.disabled)return;df.tipo.value=b.dataset.v;dCatUi()});
 function dReset(){dEdit=dCt=null;df.reset();df.tipo.value='Gasto';dCatOpts();df.data.value=hoje();$('#dExcluir').hidden=true;desarmar($('#dExcluir'),'Excluir');$('#dErro').textContent=''}
 function abreDesp(tipo,reg){if(!tem('desp_editar'))return;dReset();df.tipo.value=tipo;const c=tipo==='Conta';
   if(reg){if(c)dCt=reg.id;else dEdit=reg.id;df.data.value=c?reg.vencimento:reg.data;df.obs.value=c?reg.descricao:reg.obs||'';for(const k of ['valor','lote','brinco'])df[k].value=reg[k]??''}
-  dCatOpts(reg?reg.categoria:'');for(const b of $$('#dTipo button'))b.disabled=!!reg&&(c?b.dataset.v!=='Conta':b.dataset.v==='Conta');
+  dCatOpts(reg?reg.categoria:'');df.classList.toggle('edita',!!reg);df.classList.toggle('semcat',!!reg&&!reg.categoria&&tipo==='Gasto');if(df.classList.contains('semcat'))$('#dCatT').textContent='Falta a categoria: toque em uma e salve';df.scrollTop=0;$('#dm').scrollTop=0;for(const b of $$('#dTipo button'))b.disabled=!!reg&&(c?b.dataset.v!=='Conta':b.dataset.v==='Conta');
   $('#dmT').textContent=reg?(c?'Conta a pagar':'Editar lançamento'):'Novo lançamento';$('#dmS').textContent=reg&&reg.criadoPor?'Lançado por '+quem(reg.criadoPor):fazenda;
   $('#dSalvar').textContent=reg?'Salvar alteração':'Salvar';$('#dExcluir').hidden=!reg;$('#dExcluir').textContent=c?'Excluir conta':'Excluir lançamento';
   if(reg&&!c&&CONTAS.some(x=>x.despesa===reg.id))$('#dNota').textContent='Este gasto é o pagamento de uma conta. Se for excluído, a conta volta a ficar pendente.';
@@ -748,7 +757,7 @@ df.addEventListener('submit',async e=>{
   if(!(v>0)){$('#dErro').textContent='Informe um valor.';return}
   if(!tx('obs')){$('#dErro').textContent='Informe a descrição.';return}
   let c=df.categoria.value;if(c==='__nova'){const n=df.catNova.value.trim().replace(/\s+/g,' ');if(!n){$('#dErro').textContent='Informe o nome da nova categoria.';return}c=catsDesp().find(x=>reduz(x)===reduz(n))||n}
-  if(!c&&t!=='Receita'){$('#dErro').textContent='Escolha a categoria.';return}
+  if(!c&&t!=='Receita'){faltaCat();return}
   if(t==='Conta'){const d={descricao:tx('obs'),valor:v,vencimento:df.data.value,categoria:c,lote:tx('lote')},id=dCt;
     await enfileira(id?opUpd('contas',id,d,'Conta "'+d.descricao+'"'):opIns('contas',{...d,despesa:''},'Conta "'+d.descricao+'"'));msg(id?'Conta alterada.':'Conta a pagar salva.')}
   else{const d={data:df.data.value,tipo:t,lote:tx('lote'),brinco:tx('brinco'),obs:tx('obs'),valor:v,categoria:c},id=dEdit;
@@ -795,7 +804,7 @@ function renderDesp(){
   const q=reduz($('#dQ').value),ct=$('#dCat').value;setSeg('#dFil',dFil);
   const L=L0.filter(d=>(!dFil||(dFil==='Receita')===!ehGasto(d))&&(!ct||(ct===SEMC?!d.categoria&&ehGasto(d):d.categoria===ct))&&(!q||[d.obs,d.lote,d.brinco,d.categoria].some(v=>reduz(v).includes(q)))).sort((a,b)=>String(b.data).localeCompare(String(a.data))||(b.criado||0)-(a.criado||0));
   const porDia={};for(const d of L)(porDia[d.data]=porDia[d.data]||[]).push(d);const sinal=v=>(v<0?'− ':v>0?'+ ':'')+fR(Math.abs(v)),liq=L=>L.reduce((t,d)=>t+(ehGasto(d)?-1:1)*d.valor,0),tag=ed?'button':'div';
-  $('#dTab').innerHTML=L.length?Object.entries(porDia).map(([d,I])=>{const [y,m,k]=d.split('-').map(Number);return `<div class="dia"><span>${d===h?'Hoje':d===addD(h,-1)?'Ontem':DIAS[new Date(y,m-1,k).getDay()]}, ${fD(d)}</span><span class="num">${sinal(liq(I))}</span></div>`+I.map(d=>`<${tag} ${ed?'type="button"':''} class="lx" data-id="${esc(d.id)}">${icat(d.categoria,!ehGasto(d))}<span><b>${esc(d.obs||'Sem descrição')}</b>${d.categoria||!ehGasto(d)?`<small>${esc(d.categoria||'Receita')}</small>`:'<span class="tag Pendente">Sem categoria</span>'}<small>${[d.lote&&'lote '+d.lote,d.brinco&&'brinco '+d.brinco,d.criadoPor&&'por '+quem(d.criadoPor)].filter(Boolean).map(t=>' · '+esc(t)).join('')}</small></span><span class="num ${ehGasto(d)?'':'pos'}">${ehGasto(d)?'−':'+'} ${fR(d.valor)}</span></${tag}>`).join('')}).join('')+`<div class="dia" style="border:0"><span>${L.length} ${L.length===1?'lançamento':'lançamentos'}</span><span class="num">${sinal(liq(L))}</span></div>`:'<div class="vazio"><b>Nenhum lançamento</b>Mude o período ou os filtros.</div>';
+  $('#dTab').innerHTML=L.length?Object.entries(porDia).map(([d,I])=>{const [y,m,k]=d.split('-').map(Number);return `<div class="dia"><span>${d===h?'Hoje':d===addD(h,-1)?'Ontem':DIAS[new Date(y,m-1,k).getDay()]}, ${fD(d)}</span><span class="num">${sinal(liq(I))}</span></div>`+I.map(d=>`<${tag} ${ed?'type="button"':''} class="lx" data-id="${esc(d.id)}">${icat(d.categoria,!ehGasto(d))}<span><b>${esc(d.obs||'Sem descrição')}</b>${d.categoria||!ehGasto(d)?`<small>${esc(d.categoria||'Receita')}</small>`:`<span class="tag Pendente">Sem categoria${ed?' · toque para escolher':''}</span>`}<small>${[d.lote&&'lote '+d.lote,d.brinco&&'brinco '+d.brinco,d.criadoPor&&'por '+quem(d.criadoPor)].filter(Boolean).map(t=>' · '+esc(t)).join('')}</small></span><span class="num ${ehGasto(d)?'':'pos'}">${ehGasto(d)?'−':'+'} ${fR(d.valor)}</span></${tag}>`).join('')}).join('')+`<div class="dia" style="border:0"><span>${L.length} ${L.length===1?'lançamento':'lançamentos'}</span><span class="num">${sinal(liq(L))}</span></div>`:'<div class="vazio"><b>Nenhum lançamento</b>Mude o período ou os filtros.</div>';
 }
 for(const id of ['#dQ','#dCat'])$(id).addEventListener('input',renderDesp);
 const dAnda=n=>{dRef=mesAdd(dRef,dPer==='ano'?12*n:n);renderDesp()};
@@ -849,7 +858,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.pend [data-k]')
   else if(k==='lote'){const P=lotePerf().filter(x=>x.dd==null||x.dd>ATRASO);if(P[0]){pLotePend=P[0].k;renderPesagem()}}
   else if(k==='med')$('#vtSeg [data-vt=med]').click();
   else if(k==='contas')$('#dContas').scrollIntoView({behavior:'smooth',block:'center'});
-  else if(k==='semcat'){dPer='tudo';setSeg('#dPer','tudo');dFil='';$('#dQ').value='';renderDesp();$('#dCat').value=SEMC;renderDesp();$('#dExt').scrollIntoView({behavior:'smooth',block:'start'})}});
+  else if(k==='semcat')abreSemCat()});
 
 /* ---------- resumo ---------- */
 function tabela(rows,keyT){

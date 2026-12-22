@@ -801,6 +801,13 @@ nav a.on,.pl .big{color:#f0b582}.pl .pbar i{background:#f0b582}#bottom a.on{colo
 .dia{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute);font-weight:600;padding:16px 0 4px;border-bottom:1px solid var(--line)}
 .lx{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:start;min-height:0;font-weight:400}
 button.lx:hover{background:var(--card)}.lx b{display:block;font-size:14.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.lx small{font-size:12px;color:var(--mute)}.lx .num{font-size:15px;font-weight:600;white-space:nowrap}
+.catg{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:6px}
+.catg button{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px 4px 5px;font-size:13px;line-height:1.2;text-align:start;font-weight:500}.catg .ci{width:32px;height:32px;border-radius:9px;flex:none}.catg .ci svg{width:17px;height:17px}
+.catg button[aria-pressed=true]{border-color:var(--ac);background:var(--ac-soft);box-shadow:inset 0 0 0 1px var(--ac);font-weight:600}.catg button:hover{border-color:var(--ac)}
+#dCatT{font-size:13px;color:var(--mute);font-weight:500}#dCatN{margin-top:10px}#dCatN[hidden]{display:none}
+#df.edita #dCatB{order:-1}#df.semcat #dCatB{background:var(--av-bg);border-radius:16px;padding:12px}#df.semcat #dCatT{color:var(--av-tx);font-weight:600}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,230px);gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.sc b{display:block;font-size:14.5px;font-weight:500;overflow-wrap:anywhere}.sc small{font-size:12px;color:var(--mute)}.sc .num{font-weight:600;white-space:nowrap}
+.sc.feito b::after{content:' ✓';color:var(--bom);font-weight:700}.sc.feito select{border-color:var(--bom)}
 .mtl{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px 14px;align-items:center;font-size:14px;color:var(--ink)}.mtl small{display:block;color:var(--mute);font-weight:400;font-size:12px}
 @media(max-width:1050px){.dres{grid-template-columns:repeat(3,minmax(0,1fr))}.dres .sal{grid-column:1/-1}.dgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"con" "cat" "gra" "ext";grid-template-rows:none}.sem-cm .dgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cat" "gra" "ext"}}
 @media(max-width:700px){
@@ -809,6 +816,7 @@ button.lx:hover{background:var(--card)}.lx b{display:block;font-size:14.5px;font
  .dgrid{gap:12px}#dGraf{height:190px}
  #v-despesas .pq{width:100%}#v-despesas .titulo .pri{grid-column:1/-1}
  .lk{grid-template-columns:auto minmax(0,1fr) auto}.lk>.ci,.lk>.cor{grid-row:1/3}.lk>.cor:nth-last-child(2){grid-row:auto}.lk>button.pg1{grid-column:3;justify-self:end}
+ .sc{grid-template-columns:minmax(0,1fr) auto}.sc select{grid-column:1/-1}.catg{grid-template-columns:1fr 1fr}.catg button{font-size:12.5px}
  #dCat{grid-column:1/-1}.pend{grid-template-columns:minmax(0,1fr)}.lx small{display:inline;line-height:1.35}.lx>span{line-height:1.35}
  .mtl{grid-template-columns:minmax(0,1fr) 120px}
 }
@@ -842,8 +850,8 @@ button.lx:hover{background:var(--card)}.lx b{display:block;font-size:14.5px;font
       <div class="seg" id="dTipo" style="justify-self:start"><button type="button" class="on" data-v="Gasto">Gasto</button><button type="button" data-v="Receita">Receita</button><button type="button" data-v="Conta">Conta a pagar</button></div>
       <label>Valor (R$) *<input name="valor" class="pesobig" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></label>
       <label>Descrição *<input name="obs" required placeholder="Ex.: sal mineral"></label>
-      <div class="g2"><label id="dCatL"><span>Categoria *</span><select name="categoria"></select></label><label id="dDataL"><span>Data *</span><input name="data" type="date" required></label></div>
-      <label id="dCatN" hidden>Nova categoria *<input name="catNova" maxlength="40"></label>
+      <div id="dCatB"><b id="dCatT">Categoria *</b><select name="categoria" hidden></select><div class="catg" id="dCatG" role="group" aria-labelledby="dCatT"></div><label id="dCatN" hidden>Nome da nova categoria *<input name="catNova" maxlength="40"></label></div>
+      <label id="dDataL"><span>Data *</span><input name="data" type="date" required></label>
       <div class="g2"><label>Lote<input name="lote" list="dlLotes" placeholder="Opcional"></label><label id="dBriL">Brinco<input name="brinco" list="dlBrincos" placeholder="Opcional"></label></div>
       <p class="mute" id="dNota" style="margin:0;font-size:13px"></p>
       <p class="erro" id="dErro" role="alert" style="margin:0"></p>
@@ -882,6 +890,6 @@ button.lx:hover{background:var(--card)}.lx b{display:block;font-size:14.5px;font
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=20261222-4"></script>
+<script src="app.js?v=20261222-5"></script>
 </body>
 </html>
